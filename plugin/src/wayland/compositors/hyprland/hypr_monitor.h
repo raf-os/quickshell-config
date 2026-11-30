@@ -10,7 +10,8 @@
 
 namespace ns::wayland::hyprland {
 class HyprScreenData : public QObject, public IScreenData {
-  Q_INTERFACES(IScreenData)
+  Q_OBJECT
+  Q_INTERFACES(ns::IScreenData)
 
   Q_PROPERTY(int id READ default NOTIFY idChanged BINDABLE bindableId)
   Q_PROPERTY(QString activeWorkspaceId READ default NOTIFY

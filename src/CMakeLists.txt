@@ -17,8 +17,11 @@ target_link_libraries(
     ns_core_plugin
     ns_shell_root
     ns_shell_rootplugin
+    nightshell_utils
     nightshell_wayland
     nightshell_wayland_common
+    nightshell_wayland_workspaces
+    ns_wl_hyprland
 )
 
 if(DEVMODE)

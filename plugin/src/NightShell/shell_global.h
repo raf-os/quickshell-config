@@ -30,11 +30,13 @@ class ShellGlobal : public QObject {
   QML_UNCREATABLE("Must be provided by C++")
 
   Q_PROPERTY(QList<ns::ScreenInfo *> screens READ screens NOTIFY screensChanged)
-  Q_PROPERTY(ns::wayland::Compositor::Enum compositor READ compositor CONSTANT)
+  Q_PROPERTY(ns::wayland::CompositorData *compositor READ compositor CONSTANT)
 
 public:
-  explicit ShellGlobal(ns::wayland::CompositorData compositor,
-                       QGuiApplication *app, QObject *parent = nullptr);
+  explicit ShellGlobal(
+      ns::wayland::CompositorData *compositor, QGuiApplication *app,
+      ns::wayland::workspaces::WorkspaceManager *workspaceManager,
+      QObject                                   *parent = nullptr);
   ~ShellGlobal() override;
   Q_DISABLE_COPY_MOVE(ShellGlobal)
 
@@ -57,7 +59,7 @@ private:
   QGuiApplication *m_app;
 
   QMap<QScreen *, ScreenInfo *> m_screenMap;
-  ns::wayland::CompositorData   m_compositor;
+  ns::wayland::CompositorData  *m_compositor = nullptr;
 
   ns::wayland::workspaces::WorkspaceManager *m_workspaceManager = nullptr;
 };

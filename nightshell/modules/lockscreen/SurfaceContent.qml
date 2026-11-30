@@ -7,68 +7,68 @@ import org.nightshell.Wayland
 import QtQuick
 
 LockSurface {
-	id: root
+  id: root
 
-	required property bool isActive
-	required property LockAuth lockAuth
+  required property bool isActive
+  required property LockAuth lockAuth
 
-	property alias inputTextContent: foreground.inputTextContent
+  property alias inputTextContent: foreground.inputTextContent
 
-	signal unlockRequested
-	signal pwTextChanged
+  signal unlockRequested
+  signal pwTextChanged
 
-	MouseArea {
-		anchors.fill: parent
+  MouseArea {
+    anchors.fill: parent
 
-		// WARNING: Only here for testing purposes
-		onClicked: root.unlockRequested()
+    // WARNING: Only here for testing purposes
+    // onClicked: root.unlockRequested()
 
-		Rectangle {
-			id: bgRect
-			anchors.fill: parent
-			color: "black"
+    Rectangle {
+      id: bgRect
+      anchors.fill: parent
+      color: "black"
 
-			opacity: 0
+      opacity: 0
 
-			states: State {
-				name: "active"
-				when: root.isActive
-				PropertyChanges {
-					bgRect.opacity: 1
-				}
-			}
+      states: State {
+        name: "active"
+        when: root.isActive
+        PropertyChanges {
+          bgRect.opacity: 1
+        }
+      }
 
-			transitions: [
-				Transition {
-					to: "active"
-					NAnim {
-						property: "opacity"
-						duration: 400
-					}
-				},
-				Transition {
-					to: ""
-					NAnim {
-						property: "opacity"
-						duration: 400
-					}
-				}
-			]
-		}
+      transitions: [
+        Transition {
+          to: "active"
+          NAnim {
+            property: "opacity"
+            duration: 400
+          }
+        },
+        Transition {
+          to: ""
+          NAnim {
+            property: "opacity"
+            duration: 400
+          }
+        }
+      ]
+    }
 
-		LockForeground {
-			id: foreground
-			opacity: bgRect.opacity
+    LockForeground {
+      id: foreground
+      opacity: bgRect.opacity
 
-			lockAuth: root.lockAuth
+      lockAuth: root.lockAuth
 
-			onPwTextChanged: {
-				root.pwTextChanged();
-			}
+      onPwTextChanged: {
+        root.pwTextChanged();
+      }
 
-			onInputAccepted: {
-				root.lockAuth.start();
-			}
-		}
-	}
+      onInputAccepted: {
+        root.lockAuth.start();
+      }
+    }
+  }
 }

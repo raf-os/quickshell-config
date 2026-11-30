@@ -1,10 +1,9 @@
 #pragma once
 
-#include <qhash.h>
-#include <qlist.h>
-#include <qobject.h>
-#include <qtmetamacros.h>
-#include <qwaylandclientextension.h>
+#include <QList>
+#include <QMap>
+#include <QObject>
+#include <QtWaylandClient>
 
 #include "ns_wayland_workspaces_export.h"
 #include "qwayland-ext-workspace-v1.h"
@@ -20,10 +19,10 @@ class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceManager
   Q_OBJECT
 
 public:
-  explicit WorkspaceManager(
-      CompositorData *compositorData, QObject *parent = nullptr);
+  explicit WorkspaceManager(CompositorData *compositorData,
+                            QObject        *parent = nullptr);
 
-  [[nodiscard]] QHash<QString, WorkspaceHandle *> workspaces() const;
+  [[nodiscard]] QMap<QString, WorkspaceHandle *> workspaces() const;
 
   void ext_workspace_manager_v1_workspace(
       ::ext_workspace_handle_v1 *handle) override;
@@ -33,7 +32,9 @@ public:
   void ext_workspace_manager_v1_finished() override;
 
 signals:
-  void workspacesChanged();
+  void workspacesAdded(const QList<WorkspaceHandle *> &newWorkspaces);
+  void workspaceRemoved(WorkspaceHandle *workspace);
+  void workspacesCleared();
 
 private slots:
   void onWorkspaceDestroyed();
@@ -41,7 +42,7 @@ private slots:
 private:
   CompositorData *m_compositorData;
 
-  QList<WorkspaceHandle *>          m_stagingWorkspaces;
-  QHash<QString, WorkspaceHandle *> m_readyWorkspaces;
+  QList<WorkspaceHandle *>         m_stagingWorkspaces;
+  QMap<QString, WorkspaceHandle *> m_readyWorkspaces;
 };
 } // namespace ns::wayland::workspaces

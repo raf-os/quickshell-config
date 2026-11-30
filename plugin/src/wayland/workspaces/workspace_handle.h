@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <type_traits>
 
 #include <QObject>
@@ -26,7 +25,6 @@ enum Enum : uint32_t {
 };
 
 Q_ENUM_NS(Enum)
-QML_NAMED_ELEMENT(WorkspaceState)
 }; // namespace WorkspaceState
 
 namespace WorkspaceCapabilities {
@@ -41,7 +39,6 @@ enum Enum : uint32_t {
 };
 
 Q_ENUM_NS(Enum)
-QML_NAMED_ELEMENT(WorkspaceCapabilities)
 }; // namespace WorkspaceCapabilities
 
 class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceHandle
@@ -60,6 +57,7 @@ class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceHandle
 public:
   explicit WorkspaceHandle(CompositorData            *compositorData,
                            ::ext_workspace_handle_v1 *object);
+  ~WorkspaceHandle() override;
 
   [[nodiscard]] QBindable<QString>              bindableId() const;
   [[nodiscard]] QBindable<QString>              bindableName() const;
@@ -74,21 +72,24 @@ public:
   void ext_workspace_handle_v1_capabilities(uint32_t capabilities) override;
   void ext_workspace_handle_v1_removed() override;
 
-  [[nodiscard]] bool            hasData() const;
-  [[nodiscard]] IWorkspaceData *data();
+  [[nodiscard]] bool              hasData() const;
+  [[nodiscard]] QObject          *data();
+  [[nodiscard]] ICompositorSpecs *compositorSpecs() const;
 
   template <typename T>
     requires std::is_base_of_v<IWorkspaceData, T>
-  std::optional<T *> getData() {
+  T *getData() {
     if (!m_data) {
       m_data = std::make_unique<T>();
+      emit attachedData();
     }
     T *cast = qobject_cast<T *>(m_data.get());
-    if (!cast) return {};
+    if (!cast) return nullptr;
     return cast;
   }
 
 signals:
+  void attachedData();
   void destroying();
   void idChanged();
   void nameChanged();
@@ -98,7 +99,7 @@ signals:
 private:
   CompositorData *m_compositorData;
 
-  std::unique_ptr<IWorkspaceData> m_data = nullptr;
+  std::unique_ptr<QObject> m_data = nullptr;
 
   Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, QString, b_id,
                              &WorkspaceHandle::idChanged)

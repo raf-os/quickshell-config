@@ -29,6 +29,6 @@ qt6_add_qml_module(
 
 target_link_libraries(
   ns_core
-  PRIVATE Qt6::Core Qt6::Gui Qt6::Qml nightshell_wayland_workspaces
-  PUBLIC nightshell_wayland_common
+  PRIVATE Qt6::Core Qt6::Gui Qt6::Qml
+  PUBLIC nightshell_wayland_common nightshell_wayland_workspaces
 )

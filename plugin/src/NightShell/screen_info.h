@@ -22,14 +22,15 @@ class ScreenInfo : public QObject {
 
 public:
   explicit ScreenInfo(QScreen *screen);
+  ~ScreenInfo() override;
 
   [[nodiscard]] QString name() const;
   [[nodiscard]] QString model() const;
   [[nodiscard]] QString serial() const;
 
-  [[nodiscard]] QScreen     *screen();
-  [[nodiscard]] bool         hasData() const;
-  [[nodiscard]] IScreenData *data();
+  [[nodiscard]] QScreen *screen();
+  [[nodiscard]] bool     hasData() const;
+  [[nodiscard]] QObject *data();
 
   // MAY BE NULL!
   template <typename T>
@@ -44,7 +45,7 @@ public:
   };
 
 private:
-  QScreen                     *m_screen;
-  std::unique_ptr<IScreenData> m_data = nullptr;
+  QScreen                 *m_screen;
+  std::unique_ptr<QObject> m_data = nullptr;
 };
 } // namespace ns

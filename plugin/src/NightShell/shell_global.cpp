@@ -5,9 +5,12 @@
 namespace ns {
 static ShellGlobal *s_instance = nullptr;
 
-ShellGlobal::ShellGlobal(ns::wayland::CompositorData compositor,
-                         QGuiApplication *app, QObject *parent)
-    : QObject(parent), m_app(app), m_compositor(compositor) {
+ShellGlobal::ShellGlobal(
+    ns::wayland::CompositorData *compositor, QGuiApplication *app,
+    ns::wayland::workspaces::WorkspaceManager *workspaceManager,
+    QObject                                   *parent)
+    : QObject(parent), m_app(app), m_compositor(compositor),
+      m_workspaceManager(workspaceManager) {
   if (s_instance) {
     qWarning() << "Attempted to create a ShellGlobal instance, yet one already "
                   "exists.";
@@ -31,25 +34,18 @@ ShellGlobal::ShellGlobal(ns::wayland::CompositorData compositor,
 
 ShellGlobal::~ShellGlobal() { s_instance = nullptr; }
 
-ShellGlobal *ShellGlobal::instance() {
-  if (!s_instance) {
-    auto *app  = QGuiApplication::instance();
-    s_instance = new ShellGlobal(ns::wayland::CompositorData(),
-                                 static_cast<QGuiApplication *>(app), nullptr);
-  }
-  return s_instance;
-}
+ShellGlobal *ShellGlobal::instance() { return s_instance; }
 
 QList<ScreenInfo *> ShellGlobal::screens() const {
   return m_screenMap.values();
 }
 
-ns::wayland::CompositorData *ShellGlobal::compositor() { return &m_compositor; }
+ns::wayland::CompositorData *ShellGlobal::compositor() { return m_compositor; }
 
 ns::wayland::workspaces::WorkspaceManager *ShellGlobal::workspaceManager() {
   if (!m_workspaceManager) {
     m_workspaceManager =
-        new ns::wayland::workspaces::WorkspaceManager(&m_compositor, this);
+        new ns::wayland::workspaces::WorkspaceManager(m_compositor, this);
   }
   return m_workspaceManager;
 }

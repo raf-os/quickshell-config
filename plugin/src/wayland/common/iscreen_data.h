@@ -14,4 +14,6 @@ public:
 };
 } // namespace ns
 
-Q_DECLARE_INTERFACE(ns::IScreenData, "org.nightshell.Wayland.IScreenData")
+// NOLINTNEXTLINE
+#define IScreenData_iid "org.nightshell.Wayland.IScreenData/1.0"
+Q_DECLARE_INTERFACE(ns::IScreenData, IScreenData_iid)

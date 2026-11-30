@@ -130,7 +130,7 @@ target_link_libraries(
     nightshell_wayland_wlr
     nightshell_wayland_sessionlock
     ns_wlr_layer_shell
-    nightshell_hyprland
+  # nightshell_hyprland
 )
 
 set_target_properties(

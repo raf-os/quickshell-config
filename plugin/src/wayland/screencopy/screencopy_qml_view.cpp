@@ -15,7 +15,7 @@
 #include "qsg.h"
 #include "screencopy_context.h"
 #include "screencopy_manager.h"
-#include "toplevelmodel.h"
+// #include "toplevelmodel.h"
 
 namespace ns::wayland::screencopy {
 ScreencopyQMLView::ScreencopyQMLView(QQuickItem *parent) : QQuickItem(parent) {
@@ -41,7 +41,7 @@ void ScreencopyQMLView::componentComplete() {
   auto *bufManager = buffer::WlBufferManager::instance();
   if (!bufManager->isReady()) {
     QObject::connect(bufManager, &buffer::WlBufferManager::ready, this,
-        &ScreencopyQMLView::onBuffersReady);
+                     &ScreencopyQMLView::onBuffersReady);
 
     bufManager->initWindow(this->window());
   } else {
@@ -50,6 +50,7 @@ void ScreencopyQMLView::componentComplete() {
 }
 
 bool ScreencopyQMLView::isLive() const { return m_isLive; }
+
 void ScreencopyQMLView::setIsLive(bool value) {
   if (m_isLive == value) return;
 
@@ -72,11 +73,13 @@ void ScreencopyQMLView::captureSingleFrame() {
 }
 
 QObject *ScreencopyQMLView::captureSource() const { return m_captureSource; }
-void     ScreencopyQMLView::setCaptureSource(QObject *source) {
+
+void ScreencopyQMLView::setCaptureSource(QObject *source) {
   QObject *resolvedSource = nullptr;
 
-  auto validateAndConnect = [this, &resolvedSource](QObject *resolved,
-                                std::function<void()>        ifNewFn) -> bool {
+  auto validateAndConnect =
+      [this, &resolvedSource](QObject              *resolved,
+                              std::function<void()> ifNewFn) -> bool {
     if (resolved == m_captureSource) return false;
     else {
       resolvedSource = resolved;
@@ -89,25 +92,25 @@ void     ScreencopyQMLView::setCaptureSource(QObject *source) {
     }
   };
 
-  if (auto *wlrsource = qobject_cast<hyprland::ToplevelInstance *>(source)) {
-    auto wlh = wlrsource->waylandHandle();
-    if (!validateAndConnect(wlh,
-            [this, wlrsource] {
-              m_sourceChangeConnection = QObject::connect(wlrsource,
-                  &hyprland::ToplevelInstance::waylandHandleChanged, this,
-                  [this, wlrsource] { this->setCaptureSource(wlrsource); });
-            }))
-    {
-      QObject::connect(
-          wlrsource, &hyprland::ToplevelInstance::waylandHandleChanged, this,
-          [this, wlrsource] { this->setCaptureSource(wlrsource); },
-          Qt::SingleShotConnection);
-      return;
-    }
-  } else {
-    resolvedSource = source;
-    if (resolvedSource == m_captureSource) return;
-  }
+  // if (auto *wlrsource = qobject_cast<hyprland::ToplevelInstance *>(source)) {
+  //   auto wlh = wlrsource->waylandHandle();
+  //   if (!validateAndConnect(wlh,
+  //           [this, wlrsource] {
+  //             m_sourceChangeConnection = QObject::connect(wlrsource,
+  //                 &hyprland::ToplevelInstance::waylandHandleChanged, this,
+  //                 [this, wlrsource] { this->setCaptureSource(wlrsource); });
+  //           }))
+  //   {
+  //     QObject::connect(
+  //         wlrsource, &hyprland::ToplevelInstance::waylandHandleChanged, this,
+  //         [this, wlrsource] { this->setCaptureSource(wlrsource); },
+  //         Qt::SingleShotConnection);
+  //     return;
+  //   }
+  // } else {
+  resolvedSource = source;
+  if (resolvedSource == m_captureSource) return;
+  // }
 
   auto previousContext = m_context != nullptr;
   this->deleteContext(false);
@@ -117,7 +120,7 @@ void     ScreencopyQMLView::setCaptureSource(QObject *source) {
   if (resolvedSource) {
     m_sourceCleanupConnection =
         QObject::connect(resolvedSource, &QObject::destroyed, this,
-            &ScreencopyQMLView::onCaptureSourceDestroyed);
+                         &ScreencopyQMLView::onCaptureSourceDestroyed);
 
     if (m_isCompleted) {
       this->createContext();
@@ -141,10 +144,10 @@ void ScreencopyQMLView::createContext() {
   m_context->setParent(this);
 
   QObject::connect(m_context, &ScreencopyContext::stopped, this,
-      &ScreencopyQMLView::onContextStopped);
+                   &ScreencopyQMLView::onContextStopped);
 
   QObject::connect(m_context, &ScreencopyContext::frameCaptured, this,
-      &ScreencopyQMLView::onFrameCaptured);
+                   &ScreencopyQMLView::onFrameCaptured);
 
   if (m_queuedContextCapture) {
     m_queuedContextCapture = false;
@@ -200,8 +203,8 @@ void ScreencopyQMLView::deleteContext(bool shouldUpdate) {
   }
 }
 
-QSGNode *ScreencopyQMLView::updatePaintNode(
-    QSGNode *oldNode, UpdatePaintNodeData * /*unused*/) {
+QSGNode *ScreencopyQMLView::updatePaintNode(QSGNode *oldNode,
+                                            UpdatePaintNodeData * /*unused*/) {
   if (!m_context || !b_hasContent) {
     delete oldNode;
     this->setFlag(QQuickItem::ItemHasContents, false);

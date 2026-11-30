@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 
+#include <QList>
 #include <QObject>
 #include <QProperty>
 #include <QString>
@@ -23,7 +24,8 @@ class KeyboardLayoutXMLSerializer;
 
 namespace wayland::workspaces {
 class WorkspaceManager;
-}
+class WorkspaceHandle;
+} // namespace wayland::workspaces
 
 class ShellGlobal;
 } // namespace ns
@@ -38,6 +40,7 @@ struct HyprlandDependencies {
 class HyprlandPrivate;
 
 class Hyprland : public QObject {
+  Q_MOC_INCLUDE("workspace_manager.h")
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -72,7 +75,10 @@ signals:
   void keyboardSwitchOnCooldownChanged();
 
 private slots:
-  void onWorkspacesChanged();
+  void onWorkspacesAdded(
+      const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces);
+  void onWorkspaceRemoved(ns::wayland::workspaces::WorkspaceHandle *workspace);
+  void onWorkspacesCleared();
   void queryMonitors();
 
 private:

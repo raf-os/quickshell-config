@@ -1,7 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 
+#include <QByteArrayView>
+#include <QList>
 #include <QObject>
 
 namespace ns::wayland {
@@ -18,13 +21,53 @@ Q_ENUM_NS(Enum)
 
 using CompositorSupport = Compositor::Enum;
 
+class ICompositorSpecs {
+public:
+  virtual ~ICompositorSpecs() = default;
+
+  [[nodiscard]] virtual constexpr QList<QByteArrayView>
+                                                 workspaceProps() const = 0;
+  [[nodiscard]] virtual constexpr QByteArrayView name() const           = 0;
+};
+
+class GenericWaylandSpecs : public ICompositorSpecs {
+public:
+  ~GenericWaylandSpecs() override = default;
+
+  [[nodiscard]] constexpr QList<QByteArrayView>
+  workspaceProps() const override {
+    return {};
+  }
+
+  [[nodiscard]] constexpr QByteArrayView name() const override {
+    return "Generic Wayland Compositor";
+  }
+};
+
+class HyprSpecs : public ICompositorSpecs {
+public:
+  ~HyprSpecs() override = default;
+
+  [[nodiscard]] constexpr QList<QByteArrayView>
+  workspaceProps() const override {
+    return {"hypr_id", "monitorId", "address", "lastWindowAddress"};
+  }
+
+  [[nodiscard]] constexpr QByteArrayView name() const override {
+    return "Hyprland";
+  }
+};
+
 class CompositorData {
 public:
-  explicit CompositorData();
+  explicit CompositorData(CompositorSupport compositor);
+  ~CompositorData();
 
   [[nodiscard]] CompositorSupport current() const;
+  [[nodiscard]] ICompositorSpecs *specs() const;
 
 private:
-  CompositorSupport m_activeCompositor;
+  CompositorSupport                 m_activeCompositor;
+  std::unique_ptr<ICompositorSpecs> m_specs = nullptr;
 };
 } // namespace ns::wayland

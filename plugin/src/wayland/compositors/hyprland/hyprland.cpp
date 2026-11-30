@@ -14,9 +14,12 @@
 #include <QtEnvironmentVariables>
 
 #include "hypr_monitor.h"
+#include "hypr_workspace.h"
 #include "hyprland_p.h"
 #include "ns_hyprland_debug.h"
 #include "screen_info.h"
+#include "workspace_handle.h"
+#include "workspace_manager.h"
 
 namespace ns::wayland::hyprland {
 namespace {
@@ -75,6 +78,30 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
   if (d->shellGlobal) {
     QObject::connect(d->shellGlobal, &ShellGlobal::screensChanged, this,
                      &Hyprland::queryMonitors);
+  }
+
+  if (d->workspaceManager) {
+    QObject::connect(d->workspaceManager,
+                     &workspaces::WorkspaceManager::workspacesAdded, this,
+                     &Hyprland::onWorkspacesAdded);
+    QObject::connect(d->workspaceManager,
+                     &workspaces::WorkspaceManager::workspaceRemoved, this,
+                     &Hyprland::onWorkspaceRemoved);
+    QObject::connect(d->workspaceManager,
+                     &workspaces::WorkspaceManager::workspacesCleared, this,
+                     &Hyprland::onWorkspacesCleared);
+
+    for (auto [idx, workspace] :
+         d->workspaceManager->workspaces().asKeyValueRange())
+    {
+      auto attached = workspace->getData<HyprWorkspaceData>();
+      if (!attached) {
+        qCFatal(NS_LOG_HYPRLAND)
+            << "Unable to attach hyprland-specific workspace data. Either "
+               "hyprland libraries were not installed correctly or a "
+               "non-hyprland compositor is running.";
+      }
+    }
   }
 }
 
@@ -145,7 +172,24 @@ void Hyprland::switchKeyboardLayout(const QString &cmd, const QString &device) {
   });
 }
 
-void Hyprland::onWorkspacesChanged() {}
+void Hyprland::onWorkspacesAdded(
+    const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces) {
+  for (auto &workspace : workspaces) {
+    if (!workspace->hasData()) {
+      auto data = workspace->getData<HyprWorkspaceData>();
+      if (!data) {
+        qCFatal(NS_LOG_HYPRLAND)
+            << "Attempted attaching hyprland data to workspace, but hyprland "
+               "is not set up as the active compositor!";
+      }
+    }
+  }
+}
+
+void Hyprland::onWorkspaceRemoved(
+    ns::wayland::workspaces::WorkspaceHandle *workspace) {}
+
+void Hyprland::onWorkspacesCleared() {}
 
 void Hyprland::queryMonitors() {
   if (!m_hyprctl || d->shellGlobal) return;
@@ -201,14 +245,14 @@ void Hyprland::queryMonitors() {
         continue;
       }
 
-      auto sData = (*it)->getData<HyprScreenData>();
-      if (!d) {
-        qCFatal(NS_LOG_HYPRLAND)
-            << "Unable to cast screen data to HyprScreenData!";
-      }
+      // auto sData = (*it)->getData<HyprScreenData>();
+      // if (!sData) {
+      //   qCFatal(NS_LOG_HYPRLAND)
+      //       << "Unable to cast screen data to HyprScreenData!";
+      // }
 
       auto mId = monitor.value("id").toInteger();
-      sData->bindableId().setValue(static_cast<int>(mId));
+      // sData->bindableId().setValue(static_cast<int>(mId));
     }
 
     if (m_queuedCalls.test(static_cast<size_t>(PendingCall::RequestDevices))) {
