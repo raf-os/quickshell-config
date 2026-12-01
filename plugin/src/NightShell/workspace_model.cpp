@@ -4,6 +4,8 @@
 #include <QMap>
 #include <QMetaObject>
 #include <QMetaProperty>
+#include <QtLogging>
+#include <QtWaylandClient>
 
 #include "compositor_support.h"
 #include "iworkspace_data.h"
@@ -44,8 +46,8 @@ public:
 };
 
 WorkspaceModel::WorkspaceModel(QObject *parent)
-    : QAbstractTableModel(parent),
-      d(std::make_unique<WorkspaceModelPrivate>()) {}
+    : QAbstractListModel(parent), d(std::make_unique<WorkspaceModelPrivate>()) {
+}
 
 WorkspaceModel::~WorkspaceModel() = default;
 
@@ -65,31 +67,46 @@ void WorkspaceModel::setShellGlobal(ShellGlobal *value) {
     d->compositor         = value->compositor();
 
     if (d->manager && d->manager != oldManager) {
-      QObject::connect(d->manager, &manager_t::workspacesAdded, this,
-                       &WorkspaceModel::onWorkspacesAdded);
+      // QObject::connect(d->manager, &manager_t::workspacesAdded, this,
+      //                  &WorkspaceModel::onWorkspacesAdded);
       QObject::connect(d->manager, &manager_t::workspaceRemoved, this,
                        &WorkspaceModel::onWorkspaceDestroyed);
       QObject::connect(d->manager, &manager_t::workspacesCleared, this,
                        &WorkspaceModel::onWorkspacesCleared);
+      QObject::connect(d->manager, &manager_t::atomicUpdate, this,
+                       &WorkspaceModel::workspacesAtomicUpdate);
     }
 
-    const auto workspaceMap = d->manager->workspaces();
-    for (auto [id, workspace] : workspaceMap.asKeyValueRange()) {
-      Q_UNUSED(id)
+    workspacesAtomicUpdate();
 
-      if (d->workspaces.contains(workspace)) continue;
-
-      const auto idx = workspace_sorted_list_idx(d->workspaces, workspace,
-                                                 compare_sort_id_ascending);
-      beginInsertRows({}, static_cast<int>(idx), static_cast<int>(idx));
-      d->workspaces.insert(idx, workspace);
-      endInsertRows();
-    }
+    // const auto workspaceMap = d->manager->workspaces();
+    // for (auto [id, workspace] : workspaceMap.asKeyValueRange()) {
+    //   Q_UNUSED(id)
+    //
+    //   if (d->workspaces.contains(workspace)) continue;
+    //
+    //   const auto idx = workspace_sorted_list_idx(d->workspaces, workspace,
+    //                                              compare_sort_id_ascending);
+    //   beginInsertRows({}, static_cast<int>(idx), static_cast<int>(idx));
+    //   d->workspaces.insert(idx, workspace);
+    //   endInsertRows();
+    // }
   } else {
     d->workspaces.clear();
   }
 
   endResetModel();
+}
+
+[[nodiscard]] ScreenInfo *WorkspaceModel::screenFilter() const {
+  return m_screenFilter.get();
+}
+
+void WorkspaceModel::setScreenFilter(ScreenInfo *value) {
+  if (value == m_screenFilter.get()) return;
+
+  m_screenFilter = value;
+  workspacesAtomicUpdate();
 }
 
 int WorkspaceModel::rowCount(const QModelIndex &index) const {
@@ -117,18 +134,18 @@ QVariant WorkspaceModel::data(const QModelIndex &index, int role) const {
   return {};
 }
 
-void WorkspaceModel::onWorkspacesAdded(
-    const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces) {
-  for (const auto &workspace : workspaces) {
-    if (d->workspaces.contains(workspace)) continue;
-
-    auto idx = workspace_sorted_list_idx(d->workspaces, workspace,
-                                         compare_sort_id_ascending);
-    beginInsertRows({}, static_cast<int>(idx), static_cast<int>(idx));
-    d->workspaces.insert(idx, workspace);
-    endInsertRows();
-  }
-}
+// void WorkspaceModel::onWorkspacesAdded(
+//     const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces) {
+//   for (const auto &workspace : workspaces) {
+//     if (d->workspaces.contains(workspace)) continue;
+//
+//     auto idx = workspace_sorted_list_idx(d->workspaces, workspace,
+//                                          compare_sort_id_ascending);
+//     beginInsertRows({}, static_cast<int>(idx), static_cast<int>(idx));
+//     d->workspaces.insert(idx, workspace);
+//     endInsertRows();
+//   }
+// }
 
 void WorkspaceModel::onWorkspaceDestroyed(
     ns::wayland::workspaces::WorkspaceHandle *workspace) {
@@ -149,6 +166,74 @@ void WorkspaceModel::onWorkspacesCleared() {
   beginResetModel();
   d->workspaces.clear();
   endResetModel();
+}
+
+void WorkspaceModel::workspacesAtomicUpdate() {
+  auto wpMap = d->manager->workspaceOutputMap();
+
+  ::wl_output *filter = nullptr;
+  if (m_screenFilter) {
+    filter = static_cast<::wl_output *>(m_screenFilter->handle());
+  }
+
+  QList<WorkspaceHandle *> pending;
+  pending.reserve(d->manager->workspaceCount());
+
+  for (auto [output, list] : wpMap.asKeyValueRange()) {
+    if (filter && filter != output) continue;
+
+    for (const auto &handle : list) {
+      auto idx =
+          workspace_sorted_list_idx(pending, handle, compare_sort_id_ascending);
+      pending.insert(idx, handle);
+    }
+  }
+
+  // Early return in case there are no changes
+  if (pending == d->workspaces) return;
+
+  // List mismatch: perform diff update
+
+  // First, iterate through the old list and remove invalid entries
+  for (auto i = 0; i < d->workspaces.size();) {
+    if (pending.contains(d->workspaces.at(i))) {
+      i++;
+    } else {
+      beginRemoveRows({}, i, i);
+      pending.removeAt(i);
+      endRemoveRows();
+    }
+  }
+
+  if (d->workspaces.capacity() < pending.size()) {
+    d->workspaces.reserve(pending.size());
+  }
+
+  // Reorganize as necessary
+  qsizetype ii = 0;
+  for (auto *handle : pending) {
+    // The statement below only evaluates to true if there's something different
+    // at the current spot
+    if (d->workspaces.size() == ii || d->workspaces.at(ii) != handle) {
+      // Does it exist further down?
+      auto old = d->workspaces.indexOf(handle, ii);
+      if (old != -1) {
+        // If yes, simply move the old item, that's further ahead, to the
+        // current location
+        beginMoveRows({}, static_cast<int>(old), static_cast<int>(old), {},
+                      static_cast<int>(ii));
+        d->workspaces.move(old, ii);
+        endMoveRows();
+      } else {
+        // Otherwise, insert it at the current location
+        beginInsertRows({}, static_cast<int>(ii), static_cast<int>(ii));
+        d->workspaces.insert(ii, handle);
+        endInsertRows();
+      }
+    }
+
+    ii++;
+  }
 }
 
 // QmlWorkspaceDynamicAttached

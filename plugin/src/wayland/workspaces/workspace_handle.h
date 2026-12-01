@@ -4,6 +4,7 @@
 #include <memory>
 #include <type_traits>
 
+#include <QList>
 #include <QObject>
 #include <QProperty>
 #include <QtQmlIntegration>
@@ -55,8 +56,7 @@ class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceHandle
           READ default NOTIFY capabilitiesChanged BINDABLE bindableCapabilities)
 
 public:
-  explicit WorkspaceHandle(CompositorData            *compositorData,
-                           ::ext_workspace_handle_v1 *object);
+  explicit WorkspaceHandle(CompositorData *compositorData);
   ~WorkspaceHandle() override;
 
   [[nodiscard]] QBindable<QString>              bindableId() const;
@@ -64,6 +64,8 @@ public:
   [[nodiscard]] QBindable<WorkspaceState::Enum> bindableState() const;
   [[nodiscard]] QBindable<WorkspaceCapabilities::Enum>
   bindableCapabilities() const;
+
+  Q_INVOKABLE CompositorSupport compositorId() const;
 
   void ext_workspace_handle_v1_id(const QString &id) override;
   void ext_workspace_handle_v1_name(const QString &name) override;
@@ -100,6 +102,7 @@ private:
   CompositorData *m_compositorData;
 
   std::unique_ptr<QObject> m_data = nullptr;
+  QList<::wl_output *>     m_outputs;
 
   Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, QString, b_id,
                              &WorkspaceHandle::idChanged)

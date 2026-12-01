@@ -1,4 +1,8 @@
-find_package(Qt6 REQUIRED COMPONENTS Core Qml Gui)
+find_package(
+  Qt6
+  REQUIRED
+  COMPONENTS Core Qml Gui WaylandClient WaylandClientPrivate
+)
 
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 
@@ -29,6 +33,11 @@ qt6_add_qml_module(
 
 target_link_libraries(
   ns_core
-  PRIVATE Qt6::Core Qt6::Gui Qt6::Qml
+  PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::WaylandClient
+    Qt6::WaylandClientPrivate
   PUBLIC nightshell_wayland_common nightshell_wayland_workspaces
 )

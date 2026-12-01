@@ -12,6 +12,7 @@
 
 namespace ns::wayland::workspaces {
 class WorkspaceHandle;
+class WorkspaceGroup;
 
 class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceManager
     : public QWaylandClientExtensionTemplate<WorkspaceManager>,
@@ -22,7 +23,12 @@ public:
   explicit WorkspaceManager(CompositorData *compositorData,
                             QObject        *parent = nullptr);
 
+  using output_workspace_map_t = QMap<::wl_output *, QList<WorkspaceHandle *>>;
+
   [[nodiscard]] QMap<QString, WorkspaceHandle *> workspaces() const;
+  [[nodiscard]] output_workspace_map_t           workspaceOutputMap() const;
+  [[nodiscard]] QList<WorkspaceGroup *>          groups() const;
+  [[nodiscard]] qsizetype                        workspaceCount() const;
 
   void ext_workspace_manager_v1_workspace(
       ::ext_workspace_handle_v1 *handle) override;
@@ -35,14 +41,21 @@ signals:
   void workspacesAdded(const QList<WorkspaceHandle *> &newWorkspaces);
   void workspaceRemoved(WorkspaceHandle *workspace);
   void workspacesCleared();
+  void workspaceGroupsChanged();
+  void atomicUpdate();
 
 private slots:
   void onWorkspaceDestroyed();
+  void onWorkspaceGroupDestroyed();
 
 private:
   CompositorData *m_compositorData;
 
-  QList<WorkspaceHandle *>         m_stagingWorkspaces;
+  output_workspace_map_t   m_workspaceMap;
+  QList<WorkspaceGroup *>  m_groups;
+  QList<WorkspaceHandle *> m_workspaces;
+  QList<WorkspaceHandle *> m_stagingWorkspaces;
+  // Workspaces indexed by their IDs
   QMap<QString, WorkspaceHandle *> m_readyWorkspaces;
 };
 } // namespace ns::wayland::workspaces

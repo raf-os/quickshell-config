@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include <QAbstractTableModel>
+#include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
 #include <QModelIndex>
@@ -11,6 +11,7 @@
 #include <QQmlParserStatus>
 #include <QtQmlIntegration>
 
+#include "screen_info.h"
 #include "shell_global.h"
 #include "workspace_handle.h"
 
@@ -40,12 +41,14 @@ struct QmlWorkspaceHandle {
 
 class WorkspaceModelPrivate;
 
-class WorkspaceModel : public QAbstractTableModel {
+class WorkspaceModel : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
 
   Q_PROPERTY(ns::ShellGlobal *shellGlobal READ shellGlobal WRITE setShellGlobal
-                 NOTIFY shellGlobalChanged)
+                 NOTIFY shellGlobalChanged REQUIRED)
+  Q_PROPERTY(ns::ScreenInfo *screenFilter READ screenFilter WRITE
+                 setScreenFilter NOTIFY screenFilterChanged)
 
 public:
   explicit WorkspaceModel(QObject *parent = nullptr);
@@ -59,6 +62,9 @@ public:
   [[nodiscard]] ShellGlobal *shellGlobal();
   void                       setShellGlobal(ShellGlobal *value);
 
+  [[nodiscard]] ScreenInfo *screenFilter() const;
+  void                      setScreenFilter(ScreenInfo *value);
+
   [[nodiscard]] int rowCount(const QModelIndex &index) const override;
   [[nodiscard]] int columnCount(const QModelIndex &index) const override;
 
@@ -68,18 +74,21 @@ public:
 
 signals:
   void shellGlobalChanged();
+  void screenFilterChanged();
 
 private slots:
-  void onWorkspacesAdded(
-      const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces);
+  // void onWorkspacesAdded(
+  //     const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces);
   void
   onWorkspaceDestroyed(ns::wayland::workspaces::WorkspaceHandle *workspace);
   void onWorkspacesCleared();
+  void workspacesAtomicUpdate();
 
 private:
   std::unique_ptr<WorkspaceModelPrivate> d;
 
-  ShellGlobal *m_shellGlobal = nullptr;
+  ShellGlobal         *m_shellGlobal  = nullptr;
+  QPointer<ScreenInfo> m_screenFilter = nullptr;
 };
 
 class QmlWorkspaceDynamicAttached : public QObject, public QQmlParserStatus {

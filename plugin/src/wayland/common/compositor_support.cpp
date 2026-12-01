@@ -16,4 +16,8 @@ CompositorSupport CompositorData::current() const { return m_activeCompositor; }
 
 ICompositorSpecs *CompositorData::specs() const { return m_specs.get(); }
 
+CompositorFeatures CompositorData::features() const {
+  return m_specs->features();
+}
+
 } // namespace ns::wayland

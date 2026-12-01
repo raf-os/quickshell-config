@@ -1,5 +1,10 @@
 #include "screen_info.h"
 
+#include <QtGui/qpa/qplatformscreen.h>
+#include <QtLogging>
+#include <QtWaylandClient/private/qwaylandscreen_p.h>
+#include <QtWaylandClient>
+
 namespace ns {
 ScreenInfo::ScreenInfo(QScreen *screen) : QObject(screen), m_screen(screen) {}
 
@@ -16,4 +21,16 @@ QScreen *ScreenInfo::screen() { return m_screen; }
 bool ScreenInfo::hasData() const { return m_data.get() != nullptr; }
 
 QObject *ScreenInfo::data() { return m_data.get(); }
+
+void *ScreenInfo::handle() const {
+  auto wlDisp =
+      dynamic_cast<QtWaylandClient::QWaylandScreen *>(m_screen->handle());
+
+  if (!wlDisp) {
+    qFatal() << "Unable to dynamic cast QScreen to QWaylandScreen. Is this "
+                "program running outside of a wayland session?";
+  }
+  return wlDisp->output();
+}
+
 } // namespace ns

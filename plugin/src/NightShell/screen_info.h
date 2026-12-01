@@ -24,6 +24,8 @@ public:
   explicit ScreenInfo(QScreen *screen);
   ~ScreenInfo() override;
 
+  Q_INVOKABLE [[nodiscard]] ScreenInfo *self() { return this; }
+
   [[nodiscard]] QString name() const;
   [[nodiscard]] QString model() const;
   [[nodiscard]] QString serial() const;
@@ -31,6 +33,9 @@ public:
   [[nodiscard]] QScreen *screen();
   [[nodiscard]] bool     hasData() const;
   [[nodiscard]] QObject *data();
+
+  // manually cast to wl_output
+  [[nodiscard]] void *handle() const;
 
   // MAY BE NULL!
   template <typename T>

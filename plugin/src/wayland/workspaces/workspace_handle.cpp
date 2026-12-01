@@ -1,12 +1,8 @@
 #include "workspace_handle.h"
 
-#include "wayland-ext-workspace-v1-client-protocol.h"
-
 namespace ns::wayland::workspaces {
-WorkspaceHandle::WorkspaceHandle(CompositorData            *compositorData,
-                                 ::ext_workspace_handle_v1 *object)
-    : QtWayland::ext_workspace_handle_v1(object),
-      m_compositorData(compositorData) {}
+WorkspaceHandle::WorkspaceHandle(CompositorData *compositorData)
+    : m_compositorData(compositorData) {}
 
 WorkspaceHandle::~WorkspaceHandle() = default;
 
@@ -21,6 +17,10 @@ QBindable<WorkspaceState::Enum> WorkspaceHandle::bindableState() const {
 QBindable<WorkspaceCapabilities::Enum>
 WorkspaceHandle::bindableCapabilities() const {
   return &b_capabilities;
+}
+
+CompositorSupport WorkspaceHandle::compositorId() const {
+  return m_compositorData->current();
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_id(const QString &id) {

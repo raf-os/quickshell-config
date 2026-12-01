@@ -42,6 +42,14 @@ QList<ScreenInfo *> ShellGlobal::screens() const {
 
 ns::wayland::CompositorData *ShellGlobal::compositor() { return m_compositor; }
 
+[[nodiscard]] ns::wayland::CompositorSupport ShellGlobal::compositorId() const {
+  return m_compositor->current();
+}
+
+bool ShellGlobal::hasWorkspaceIntrospection() const {
+  return m_compositor->features().workspaceIntrospection;
+}
+
 ns::wayland::workspaces::WorkspaceManager *ShellGlobal::workspaceManager() {
   if (!m_workspaceManager) {
     m_workspaceManager =

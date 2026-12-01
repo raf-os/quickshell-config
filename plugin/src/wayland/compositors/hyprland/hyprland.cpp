@@ -11,6 +11,7 @@
 #include <QJsonValue>
 #include <QList>
 #include <QLoggingCategory>
+#include <QScopeGuard>
 #include <QtEnvironmentVariables>
 
 #include "hypr_monitor.h"
@@ -184,6 +185,7 @@ void Hyprland::onWorkspacesAdded(
       }
     }
   }
+  queryWorkspaces();
 }
 
 void Hyprland::onWorkspaceRemoved(
@@ -245,14 +247,14 @@ void Hyprland::queryMonitors() {
         continue;
       }
 
-      // auto sData = (*it)->getData<HyprScreenData>();
-      // if (!sData) {
-      //   qCFatal(NS_LOG_HYPRLAND)
-      //       << "Unable to cast screen data to HyprScreenData!";
-      // }
+      auto sData = (*it)->getData<HyprScreenData>();
+      if (!sData) {
+        qCFatal(NS_LOG_HYPRLAND)
+            << "Unable to cast screen data to HyprScreenData!";
+      }
 
       auto mId = monitor.value("id").toInteger();
-      // sData->bindableId().setValue(static_cast<int>(mId));
+      sData->bindableId().setValue(static_cast<int>(mId));
     }
 
     if (m_queuedCalls.test(static_cast<size_t>(PendingCall::RequestDevices))) {
@@ -263,11 +265,95 @@ void Hyprland::queryMonitors() {
   };
 }
 
-[[nodiscard]] bool Hyprland::isPending(PendingCall value) {
+void Hyprland::queryWorkspaces() {
+  if (!m_hyprctl || !d->workspaceManager) return;
+
+  if (isPending(PendingCall::RequestWorkspaces)) {
+    setQueued(PendingCall::RequestWorkspaces);
+    return;
+  }
+
+  setPending(PendingCall::RequestWorkspaces);
+
+  auto cb = [this](bool success, const QByteArray &result) {
+    this->setPending(PendingCall::RequestWorkspaces, false);
+    auto guard = qScopeGuard([this] {
+      if (isQueued(PendingCall::RequestWorkspaces)) {
+        setQueued(PendingCall::RequestWorkspaces, false);
+        queryWorkspaces();
+      }
+    });
+
+    if (!success) return;
+
+    QJsonParseError error;
+    auto            doc = QJsonDocument::fromJson(result, &error);
+
+    if (error.error != QJsonParseError::NoError) {
+      qCWarning(NS_LOG_HYPRLAND)
+          << "Error parsing j/workspaces:" << error.errorString();
+      return;
+    }
+
+    if (!doc.isArray()) {
+      qCWarning(NS_LOG_HYPRLAND)
+          << "Invalid json data received from j/workspaces.";
+      return;
+    }
+
+    auto rootArray  = doc.array();
+    auto workspaces = d->workspaceManager->workspaces();
+
+    for (auto w : rootArray) {
+      if (!w.isObject()) continue;
+
+      auto workspace = w.toObject();
+      auto address   = workspace.value("address").toString();
+
+      if (address.isEmpty()) continue;
+
+      auto it = workspaces.find(address);
+
+      if (it == workspaces.end()) continue;
+
+      auto wData = it.value()->getData<HyprWorkspaceData>();
+      if (!wData) {
+        qCFatal(NS_LOG_HYPRLAND)
+            << "Unable to cast workspace data to HyprWorkspaceData!";
+      }
+
+      auto mId = workspace.value("monitorID").toInteger(-1);
+      wData->bindableMonitorId().setValue(static_cast<int>(mId));
+
+      auto wId = workspace.value("id").toInteger();
+      wData->bindableId().setValue(static_cast<int>(wId));
+
+      auto hasFullscreen = workspace.value("hasFullscreen").toBool();
+      wData->bindableHasFullscreen().setValue(hasFullscreen);
+
+      bool ok = false;
+      auto lastWindowAddress =
+          workspace.value("lastWindow").toString().toLongLong(&ok, 16);
+      if (ok) {
+        wData->bindableLastWindowAddress().setValue(lastWindowAddress);
+      }
+    }
+  };
+}
+
+bool Hyprland::isPending(PendingCall value) {
   return m_pendingCalls.test(static_cast<size_t>(value));
 }
 
 void Hyprland::setPending(PendingCall value, bool on) {
+  m_pendingCalls.set(static_cast<size_t>(value), on);
+}
+
+bool Hyprland::isQueued(PendingCall value) {
+  return m_queuedCalls.test(static_cast<size_t>(value));
+}
+
+void Hyprland::setQueued(PendingCall value, bool on) {
   m_pendingCalls.set(static_cast<size_t>(value), on);
 }
 } // namespace ns::wayland::hyprland

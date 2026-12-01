@@ -79,7 +79,9 @@ private slots:
       const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces);
   void onWorkspaceRemoved(ns::wayland::workspaces::WorkspaceHandle *workspace);
   void onWorkspacesCleared();
+
   void queryMonitors();
+  void queryWorkspaces();
 
 private:
   using pending_bitset_t =
@@ -87,6 +89,9 @@ private:
 
   [[nodiscard]] bool isPending(PendingCall value);
   void               setPending(PendingCall value, bool on = true);
+
+  [[nodiscard]] bool isQueued(PendingCall value);
+  void               setQueued(PendingCall value, bool on = true);
 
   std::unique_ptr<HyprlandPrivate> d;
 

@@ -30,7 +30,8 @@ class ShellGlobal : public QObject {
   QML_UNCREATABLE("Must be provided by C++")
 
   Q_PROPERTY(QList<ns::ScreenInfo *> screens READ screens NOTIFY screensChanged)
-  Q_PROPERTY(ns::wayland::CompositorData *compositor READ compositor CONSTANT)
+  Q_PROPERTY(
+      ns::wayland::Compositor::Enum compositor READ compositorId CONSTANT)
 
 public:
   explicit ShellGlobal(
@@ -42,8 +43,11 @@ public:
 
   static ShellGlobal *instance();
 
-  [[nodiscard]] QList<ScreenInfo *>          screens() const;
-  [[nodiscard]] ns::wayland::CompositorData *compositor();
+  [[nodiscard]] QList<ScreenInfo *>            screens() const;
+  [[nodiscard]] ns::wayland::CompositorData   *compositor();
+  [[nodiscard]] ns::wayland::CompositorSupport compositorId() const;
+
+  [[nodiscard]] bool hasWorkspaceIntrospection() const;
 
   ns::wayland::workspaces::WorkspaceManager *workspaceManager();
 
