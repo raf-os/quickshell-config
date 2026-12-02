@@ -4,7 +4,7 @@ qt6_add_library(nightshell_wayland_common STATIC)
 
 target_sources(
   nightshell_wayland_common
-  PRIVATE compositor_support.cpp
+  PRIVATE compositor_support.cpp workspace_enums.cpp
   PUBLIC iscreen_data.h iworkspace_data.h
 )
 

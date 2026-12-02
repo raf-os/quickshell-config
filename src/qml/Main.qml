@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
 
+import org.nightshell.Components
 import org.nightshell.Wayland
 import org.nightshell
 
@@ -37,8 +38,28 @@ ScreenObjectRepeater {
     color: "white"
     visible: true
 
-    width: 320
+    // width: 320
     height: 96
+
+    WindowMask.mask: winMask
+
+    WindowMask {
+      id: winMask
+
+      method: WindowMask.Xor
+      x: 0
+      y: 0
+      width: bwin.width
+      height: bwin.height
+
+      WindowMask {
+        method: WindowMask.Not
+        x: 100
+        y: 0
+        width: bwin.width - 100
+        height: bwin.height
+      }
+    }
 
     LayerWindow.wlrNamespace: "nightshell_bar"
     LayerWindow.layer: WlrLayer.Top

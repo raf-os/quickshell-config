@@ -1,5 +1,6 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQuickWindow>
 #include <QUrl>
 #include <QtGlobal>
 
@@ -10,6 +11,8 @@
 #include "workspace_manager.h"
 
 int main(int argc, char *argv[]) {
+  QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+
   QGuiApplication       app(argc, argv);
   QQmlApplicationEngine engine;
 
@@ -20,16 +23,18 @@ int main(int argc, char *argv[]) {
   ns::wayland::CompositorData compositorData{
       ns::wayland::CompositorSupport::Hyprland};
 
-  ns::wayland::workspaces::WorkspaceManager manager{&compositorData, &app};
+  ns::wayland::workspaces::WorkspaceManager workspaceManager{
+      &compositorData, &app};
 
-  ns::ShellGlobal shellGlobalSingleton{&compositorData, &app, &manager, &app};
+  ns::ShellGlobal shellGlobalSingleton{
+      &compositorData, &app, &workspaceManager, &app};
 
   ns::utils::KeyboardLayoutXMLSerializer keyboardLayoutXMLSerializer{
       nullptr, &app};
 
   ns::wayland::hyprland::Hyprland hyprland{
       {.shellGlobal                 = &shellGlobalSingleton,
-       .workspaceManager            = &manager,
+       .workspaceManager            = &workspaceManager,
        .keyboardLayoutXMLSerializer = &keyboardLayoutXMLSerializer},
       &app
   };

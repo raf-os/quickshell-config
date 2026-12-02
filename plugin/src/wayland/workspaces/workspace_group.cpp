@@ -1,6 +1,7 @@
 #include "workspace_group.h"
 
 #include <QMap>
+#include <ns_wayland_workspaces_debug.h>
 
 namespace ns::wayland::workspaces {
 WorkspaceGroup::WorkspaceGroup(CompositorData *compositorData)
@@ -16,8 +17,24 @@ QList<::ext_workspace_handle_v1 *> WorkspaceGroup::workspaces() const {
   return m_workspaces;
 }
 
+WorkspaceGroupCapabilities::Flags WorkspaceGroup::capabilities() const {
+  return m_capabilities;
+}
+
+void WorkspaceGroup::createWorkspace() {
+  if (!m_capabilities.testFlag(WorkspaceGroupCapabilities::CreateWorkspace)) {
+    qCWarning(NS_LOG_WAYLAND_WORKSPACES)
+        << "Workspace group does not have create capabilities.";
+    return;
+  }
+  ext_workspace_group_handle_v1::create_workspace("Temporary Workspace");
+}
+
 void WorkspaceGroup::ext_workspace_group_handle_v1_capabilities(
-    uint32_t capabilities) {}
+    uint32_t capabilities) {
+  m_capabilities = static_cast<WorkspaceGroupCapabilities::Flag>(capabilities);
+  emit capabilitiesChanged();
+}
 
 void WorkspaceGroup::ext_workspace_group_handle_v1_output_enter(
     struct ::wl_output *output) {

@@ -20,6 +20,7 @@ target_sources(
     debounced_properties.cpp
     stooltip.cpp
     tooltip_provider.cpp
+    windowmask.cpp
 )
 
 set_target_properties(

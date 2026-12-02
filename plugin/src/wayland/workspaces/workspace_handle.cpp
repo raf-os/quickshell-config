@@ -1,5 +1,7 @@
 #include "workspace_handle.h"
 
+#include "ns_wayland_workspaces_debug.h"
+
 namespace ns::wayland::workspaces {
 WorkspaceHandle::WorkspaceHandle(CompositorData *compositorData)
     : m_compositorData(compositorData) {}
@@ -10,17 +12,28 @@ QBindable<QString> WorkspaceHandle::bindableId() const { return &b_id; }
 
 QBindable<QString> WorkspaceHandle::bindableName() const { return &b_name; }
 
-QBindable<WorkspaceState::Enum> WorkspaceHandle::bindableState() const {
+QBindable<WorkspaceState::Flags> WorkspaceHandle::bindableState() const {
   return &b_state;
 }
 
-QBindable<WorkspaceCapabilities::Enum>
+QBindable<WorkspaceCapabilities::Flags>
 WorkspaceHandle::bindableCapabilities() const {
   return &b_capabilities;
 }
 
 CompositorSupport WorkspaceHandle::compositorId() const {
   return m_compositorData->current();
+}
+
+void WorkspaceHandle::requestActive() {
+  if ((b_capabilities.value() & WorkspaceCapabilities::Activate) !=
+      WorkspaceCapabilities::Activate)
+  {
+    qCWarning(NS_LOG_WAYLAND_WORKSPACES)
+        << "Unable to activate workspace: no activate capability.";
+    return;
+  }
+  ext_workspace_handle_v1::activate();
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_id(const QString &id) {
@@ -35,12 +48,12 @@ void WorkspaceHandle::ext_workspace_handle_v1_coordinates(
     wl_array *coordinates) {}
 
 void WorkspaceHandle::ext_workspace_handle_v1_state(uint32_t state) {
-  b_state = static_cast<WorkspaceState::Enum>(state);
+  b_state = static_cast<WorkspaceState::Flag>(state);
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_capabilities(
     uint32_t capabilities) {
-  b_capabilities = static_cast<WorkspaceCapabilities::Enum>(capabilities);
+  b_capabilities = static_cast<WorkspaceCapabilities::Flag>(capabilities);
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_removed() {

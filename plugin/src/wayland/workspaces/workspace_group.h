@@ -5,6 +5,7 @@
 
 #include "compositor_support.h"
 #include "qwayland-ext-workspace-v1.h"
+#include "workspace_enums.h"
 
 namespace ns::wayland::workspaces {
 class WorkspaceHandle;
@@ -13,12 +14,18 @@ class WorkspaceGroup : public QObject,
                        public QtWayland::ext_workspace_group_handle_v1 {
   Q_OBJECT
 
+  Q_PROPERTY(ns::WorkspaceGroupCapabilities::Flags capabilities READ
+                 capabilities NOTIFY capabilitiesChanged)
+
 public:
   explicit WorkspaceGroup(CompositorData *compositorData);
   ~WorkspaceGroup() override;
 
   [[nodiscard]] QList<::wl_output *>               outputs() const;
   [[nodiscard]] QList<::ext_workspace_handle_v1 *> workspaces() const;
+
+  [[nodiscard]] WorkspaceGroupCapabilities::Flags capabilities() const;
+  void                                            createWorkspace();
 
   void
   ext_workspace_group_handle_v1_capabilities(uint32_t capabilities) override;
@@ -39,9 +46,11 @@ signals:
   void workspaceEnter(::ext_workspace_handle_v1 *handle);
   void workspaceExit(::ext_workspace_handle_v1 *handle);
   void destroying();
+  void capabilitiesChanged();
 
 private:
-  CompositorData *m_compositorData;
+  CompositorData                   *m_compositorData;
+  WorkspaceGroupCapabilities::Flags m_capabilities;
 
   QList<::ext_workspace_handle_v1 *> m_workspaces;
   QList<::wl_output *>               m_outputs;

@@ -23,13 +23,13 @@ namespace ns {
 namespace QmlWorkspaceCapabilities {
 Q_NAMESPACE
 QML_NAMED_ELEMENT(WorkspaceCapabilities)
-QML_FOREIGN_NAMESPACE(ns::wayland::workspaces::WorkspaceCapabilities)
+QML_FOREIGN_NAMESPACE(ns::WorkspaceCapabilities)
 }; // namespace QmlWorkspaceCapabilities
 
 namespace QmlWorkspaceState {
 Q_NAMESPACE
 QML_NAMED_ELEMENT(WorkspaceState)
-QML_FOREIGN_NAMESPACE(ns::wayland::workspaces::WorkspaceState)
+QML_FOREIGN_NAMESPACE(ns::WorkspaceState)
 }; // namespace QmlWorkspaceState
 
 struct QmlWorkspaceHandle {

@@ -13,34 +13,35 @@
 #include "iworkspace_data.h"
 #include "ns_wayland_workspaces_export.h"
 #include "qwayland-ext-workspace-v1.h"
+#include "workspace_enums.h"
 
 namespace ns::wayland::workspaces {
-namespace WorkspaceState {
-Q_NAMESPACE_EXPORT(NS_WAYLAND_WORKSPACES_EXPORT)
-
-enum Enum : uint32_t {
-  Error  = 0,
-  Active = 1 << 0,
-  Urgent = 1 << 1,
-  Hidden = 1 << 2
-};
-
-Q_ENUM_NS(Enum)
-}; // namespace WorkspaceState
-
-namespace WorkspaceCapabilities {
-Q_NAMESPACE_EXPORT(NS_WAYLAND_WORKSPACES_EXPORT)
-
-enum Enum : uint32_t {
-  None       = 0,
-  Activate   = 1 << 0,
-  Deactivate = 1 << 1,
-  Remove     = 1 << 2,
-  Assign     = 1 << 3
-};
-
-Q_ENUM_NS(Enum)
-}; // namespace WorkspaceCapabilities
+// namespace WorkspaceState {
+// Q_NAMESPACE_EXPORT(NS_WAYLAND_WORKSPACES_EXPORT)
+//
+// enum Enum : uint32_t {
+//   Error  = 0,
+//   Active = 1 << 0,
+//   Urgent = 1 << 1,
+//   Hidden = 1 << 2
+// };
+//
+// Q_ENUM_NS(Enum)
+// }; // namespace WorkspaceState
+//
+// namespace WorkspaceCapabilities {
+// Q_NAMESPACE_EXPORT(NS_WAYLAND_WORKSPACES_EXPORT)
+//
+// enum Enum : uint32_t {
+//   None       = 0,
+//   Activate   = 1 << 0,
+//   Deactivate = 1 << 1,
+//   Remove     = 1 << 2,
+//   Assign     = 1 << 3
+// };
+//
+// Q_ENUM_NS(Enum)
+// }; // namespace WorkspaceCapabilities
 
 class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceHandle
     : public QObject,
@@ -49,23 +50,23 @@ class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceHandle
 
   Q_PROPERTY(QString id READ default NOTIFY idChanged BINDABLE bindableId)
   Q_PROPERTY(QString name READ default NOTIFY nameChanged BINDABLE bindableName)
-  Q_PROPERTY(ns::wayland::workspaces::WorkspaceState::Enum state
-                 READ default NOTIFY stateChanged BINDABLE bindableState)
-  Q_PROPERTY(
-      ns::wayland::workspaces::WorkspaceCapabilities::Enum capabilities
-          READ default NOTIFY capabilitiesChanged BINDABLE bindableCapabilities)
+  Q_PROPERTY(ns::WorkspaceState::Flags state READ default NOTIFY stateChanged
+                 BINDABLE bindableState)
+  Q_PROPERTY(ns::WorkspaceCapabilities::Flags capabilities READ default NOTIFY
+                 capabilitiesChanged BINDABLE bindableCapabilities)
 
 public:
   explicit WorkspaceHandle(CompositorData *compositorData);
   ~WorkspaceHandle() override;
 
-  [[nodiscard]] QBindable<QString>              bindableId() const;
-  [[nodiscard]] QBindable<QString>              bindableName() const;
-  [[nodiscard]] QBindable<WorkspaceState::Enum> bindableState() const;
-  [[nodiscard]] QBindable<WorkspaceCapabilities::Enum>
+  [[nodiscard]] QBindable<QString>               bindableId() const;
+  [[nodiscard]] QBindable<QString>               bindableName() const;
+  [[nodiscard]] QBindable<WorkspaceState::Flags> bindableState() const;
+  [[nodiscard]] QBindable<WorkspaceCapabilities::Flags>
   bindableCapabilities() const;
 
   Q_INVOKABLE CompositorSupport compositorId() const;
+  Q_INVOKABLE void              requestActive();
 
   void ext_workspace_handle_v1_id(const QString &id) override;
   void ext_workspace_handle_v1_name(const QString &name) override;
@@ -108,9 +109,9 @@ private:
                              &WorkspaceHandle::idChanged)
   Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, QString, b_name,
                              &WorkspaceHandle::nameChanged)
-  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, WorkspaceState::Enum, b_state,
+  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, WorkspaceState::Flags, b_state,
                              &WorkspaceHandle::stateChanged)
-  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, WorkspaceCapabilities::Enum,
+  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, WorkspaceCapabilities::Flags,
                              b_capabilities,
                              &WorkspaceHandle::capabilitiesChanged)
 };
