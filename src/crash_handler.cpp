@@ -6,6 +6,7 @@
 #include <exception>
 
 #include <QDataStream>
+#include <QDateTime>
 #include <QDebug>
 #include <QFile>
 #include <QProcess>
@@ -15,6 +16,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "buildinfo.h"
 #include "instance_info.h"
 
 void env_write_int(char *buf, size_t buf_size, int value) {
@@ -175,9 +177,34 @@ static QString record_crash_info(const QDir &dir, const InstanceInfo &info) {
   } else {
     QTextStream s{&infoFile};
 
-    s << "[CONTEXT]\n";
+    const QString strFormat{"yyyy.MM.dd hh:mm:ss"};
+    auto          now = QDateTime::currentDateTime();
+
+    s << "[INSTALLATION INFO]\n";
+    s << "Nightshell version: " << NS_VERSION << "\n";
+    s << "Qt version: " << qVersion() << "\n";
+
+    s << "\n[/etc/os-release]\n";
+
+    QFile osRelease{"/etc/os-release"};
+    if (osRelease.open(QFile::ReadOnly)) {
+      s << osRelease.readAll() << "\n";
+      osRelease.close();
+    } else {
+      s << "UNKNOWN\n";
+    }
+
+    s << "[CRASH CONTEXT]\n";
     s << "Signal: " << crashSignal << " (" << strsignal(crashSignal) << ")\n";
     s << "Instance ID: " << info.instanceId << "\n";
+    s << "Launch time: " << info.launchTime.toString(strFormat) << " "
+      << info.launchTime.timeZone().displayName(QTimeZone::StandardTime,
+                                                QTimeZone::OffsetName)
+      << "\n";
+    s << "Crash time: " << now.toString(strFormat) << " "
+      << now.timeZone().displayName(QTimeZone::StandardTime,
+                                    QTimeZone::OffsetName)
+      << "\n";
 
     s << "\n[STACK TRACE]\n";
     s << "(not available)\n";

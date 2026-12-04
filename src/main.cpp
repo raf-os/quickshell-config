@@ -1,4 +1,5 @@
 #include <array>
+#include <csignal>
 #include <type_traits>
 #include <utility>
 
@@ -60,6 +61,8 @@ int main(int argc, char *argv[]) {
   inst.launchTime = std::move(now);
 
   store_instance_info(inst);
+
+  // raise(SIGSEGV);
 
   QObject::connect(
       &engine, &QQmlApplicationEngine::objectCreationFailed, &app,

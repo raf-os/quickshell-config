@@ -8,12 +8,12 @@ InstanceInfo &InstanceInfo::current() {
 };
 
 QDataStream &operator<<(QDataStream &stream, const InstanceInfo &info) {
-  stream << info.instanceId << info.pid;
+  stream << info.instanceId << info.launchTime << info.pid;
   return stream;
 }
 
 QDataStream &operator>>(QDataStream &stream, InstanceInfo &info) {
-  stream >> info.instanceId >> info.pid;
+  stream >> info.instanceId >> info.launchTime >> info.pid;
   return stream;
 }
 

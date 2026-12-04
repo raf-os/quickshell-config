@@ -6,6 +6,7 @@ qt6_add_executable(nightshell main.cpp)
 
 target_sources(nightshell PRIVATE crash_handler.cpp instance_info.cpp)
 
+add_subdirectory(build-info)
 add_subdirectory(qml)
 add_subdirectory(crash-gui)
 
@@ -25,6 +26,7 @@ target_link_libraries(
     nightshell_wayland_common
     nightshell_wayland_workspaces
     ns_wl_hyprland
+    ns_build_info
 )
 
 if(DEVMODE)
