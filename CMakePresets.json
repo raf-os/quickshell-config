@@ -6,15 +6,17 @@
       "displayName": "Default Config",
       "description": "Default build using Ninja",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build",
+      "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "DEVMODE": "OFF"
       }
     },
     {
-      "name": "dev",
+      "name": "debug",
       "inherits": "default",
+      "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "DEVMODE": "ON",
         "CMAKE_BUILD_TYPE": "Debug"
@@ -24,11 +26,13 @@
   "buildPresets": [
     {
       "name": "default",
+      "displayName": "Default Build",
       "configurePreset": "default"
     },
     {
-      "name": "dev",
-      "configurePreset": "dev"
+      "name": "debug",
+      "displayName": "Debug Build",
+      "configurePreset": "debug"
     }
   ]
 }

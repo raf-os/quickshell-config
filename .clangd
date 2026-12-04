@@ -3,5 +3,6 @@ TabWidth: 2
 Completion:
   HeaderInsertion: Never
 CompileFlags:
+  CompilationDatabase: build/debug
   Remove:
     - -mno-direct-extern-access

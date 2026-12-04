@@ -27,6 +27,8 @@ target_include_directories(
   PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
 )
 
+qt6_add_qml_module(ns_wl_hyprland URI "plugin.Wayland.Hyprland" VERSION 0.2)
+
 target_link_libraries(
   ns_wl_hyprland
   PRIVATE

@@ -4,7 +4,10 @@ set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 
 qt6_add_executable(nightshell main.cpp)
 
+target_sources(nightshell PRIVATE crash_handler.cpp instance_info.cpp)
+
 add_subdirectory(qml)
+add_subdirectory(crash-gui)
 
 target_link_libraries(
   nightshell
