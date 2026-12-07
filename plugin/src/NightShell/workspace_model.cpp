@@ -200,7 +200,7 @@ void WorkspaceModel::workspacesAtomicUpdate() {
       i++;
     } else {
       beginRemoveRows({}, i, i);
-      pending.removeAt(i);
+      d->workspaces.removeAt(i);
       endRemoveRows();
     }
   }

@@ -11,7 +11,7 @@
 #include <QtQmlIntegration>
 #include <QtTypes>
 
-namespace ns::components {
+namespace ns {
 class WindowMask;
 
 class WindowMaskAttached : public QObject, public QQmlParserStatus {
@@ -19,8 +19,7 @@ class WindowMaskAttached : public QObject, public QQmlParserStatus {
   Q_INTERFACES(QQmlParserStatus)
   QML_ANONYMOUS
 
-  Q_PROPERTY(ns::components::WindowMask *mask READ mask WRITE setMask NOTIFY
-                 maskChanged)
+  Q_PROPERTY(ns::WindowMask *mask READ mask WRITE setMask NOTIFY maskChanged)
 
 public:
   explicit WindowMaskAttached(QObject *parent = nullptr);
@@ -53,13 +52,14 @@ class WindowMask : public QObject {
   QML_ELEMENT
   QML_ATTACHED(WindowMaskAttached)
 
-  Q_PROPERTY(ns::components::WindowMask::Intersection method READ method WRITE
-                 setMethod NOTIFY methodChanged)
+  Q_PROPERTY(ns::WindowMask::Intersection method READ method WRITE setMethod
+                 NOTIFY methodChanged)
   Q_PROPERTY(qint32 x READ x WRITE setX NOTIFY xChanged)
   Q_PROPERTY(qint32 y READ y WRITE setY NOTIFY yChanged)
   Q_PROPERTY(qint32 width READ width WRITE setWidth NOTIFY widthChanged)
   Q_PROPERTY(qint32 height READ height WRITE setHeight NOTIFY heightChanged)
-  Q_PROPERTY(QQmlListProperty<WindowMask> data READ data NOTIFY childrenChanged)
+  Q_PROPERTY(
+      QQmlListProperty<ns::WindowMask> data READ data NOTIFY childrenChanged)
   Q_CLASSINFO("DefaultProperty", "data")
 
   using qml_data_t = QQmlListProperty<WindowMask>;
@@ -131,4 +131,4 @@ private:
 
   void attachChildMask(WindowMask *mask);
 };
-} // namespace ns::components
+} // namespace ns

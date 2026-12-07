@@ -3,6 +3,7 @@ Checks: >
   bugprone-*,
   -bugprone-easily-swappable-parameters,
   cppcoreguidelines-*,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
   -cppcoreguidelines-avoid-magic-numbers,
   -cppcoreguidelines-use-enum-class,
   -cppcoreguidelines-owning-memory,

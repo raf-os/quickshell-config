@@ -52,6 +52,7 @@ CrashMainWindow::CrashMainWindow(QStringView crashLogPath)
   mainLayout->addStretch();
 
   setFixedSize(sizeHint());
+  setWindowTitle("Nightshell crash report");
 
   readCrashLog(crashLogPath);
 }

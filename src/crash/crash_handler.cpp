@@ -4,6 +4,7 @@
 #include <csignal>
 #include <cstdio>
 #include <exception>
+#include <string>
 
 #include <QDataStream>
 #include <QDateTime>
@@ -12,6 +13,8 @@
 #include <QProcess>
 #include <QtEnvironmentVariables>
 #include <charconv>
+#include <cpptrace/cpptrace.hpp>
+#include <cpptrace/formatting.hpp>
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -37,7 +40,17 @@ void signal_handler(int sig, siginfo_t *info, void *context) {
   sigprocmask(SIG_UNBLOCK, &set, nullptr);
 
   // TODO: stack trace
-  if (ns::crash::CrashInfo::instance.trace_fd != -1) {}
+  if (ns::crash::CrashInfo::instance.trace_fd != -1) {
+    std::array<cpptrace::frame_ptr, 1024> buffer{};
+    size_t                                count =
+        cpptrace::safe_generate_raw_trace(buffer.data(), buffer.size(), 1);
+
+    for (size_t i = 0; i < count; i++) {
+      cpptrace::safe_object_frame frame{};
+      cpptrace::get_safe_object_frame(buffer.at(i), &frame);
+      write(ns::crash::CrashInfo::instance.trace_fd, &frame, sizeof(frame));
+    }
+  }
 
   std::array<char, 4096> self_exe{};
   if (readlink("/proc/self/exe", self_exe.data(), self_exe.size() - 1) == -1) {
@@ -81,6 +94,8 @@ void signal_handler(int sig, siginfo_t *info, void *context) {
     std::array<char, 48> log_fd_str{"__NS_CRASH_LOG_FD="};
     env_write_int(log_fd_str.data(), log_fd_str.size(),
                   dup(ns::crash::CrashInfo::instance.trace_fd));
+    env.at(env_index) = log_fd_str.data();
+    env_index++;
 
     populateEnv();
     execve(self_exe.data(), args.data(), env.data());
@@ -107,6 +122,7 @@ void handleCppTerminate() {
   qFatal() << "Terminate called without an active exception.";
 }
 
+namespace ns::crash {
 void store_instance_info(const InstanceInfo &info) {
   using namespace ns::crash;
   CrashInfo::instance.info_fd = memfd_create("ns:instance_info", MFD_CLOEXEC);
@@ -129,14 +145,19 @@ void store_instance_info(const InstanceInfo &info) {
   file.flush();
 }
 
-namespace ns::crash {
 void init_crash_handler() {
   CrashInfo::instance.trace_fd = memfd_create("ns:stacktrace", MFD_CLOEXEC);
   if (CrashInfo::instance.trace_fd == -1) {
     qCritical() << "Unable to create stack trace fd.";
   }
 
-  // TODO: preallocate trace buffers
+  {
+    std::array<cpptrace::frame_ptr, 10> buffer{};
+    size_t                              count =
+        cpptrace::safe_generate_raw_trace(buffer.data(), buffer.size());
+    cpptrace::safe_object_frame frame{};
+    cpptrace::get_safe_object_frame(buffer.at(0), &frame);
+  }
 
   auto ss     = stack_t();
   ss.ss_sp    = new char[SIGSTKSZ];
@@ -159,6 +180,31 @@ void init_crash_handler() {
   std::set_terminate(&handleCppTerminate);
 }
 
+static cpptrace::stacktrace resolve_stack_trace(int fd) {
+  QFile file;
+  if (!file.open(fd, QFile::ReadOnly, QFile::AutoCloseHandle)) {
+    qCritical() << "resolve_stack_trace: failed opening trace fd.";
+    return {};
+  }
+
+  file.seek(0);
+  auto data = file.readAll();
+
+  auto frameCount =
+      static_cast<size_t>(data.size()) / sizeof(cpptrace::safe_object_frame);
+  if (frameCount == 0) return {};
+
+  const auto *frames =
+      reinterpret_cast<const cpptrace::safe_object_frame *>(data.constData());
+
+  cpptrace::object_trace objectTrace;
+  for (size_t i = 0; i < frameCount; i++) {
+    objectTrace.frames.push_back(frames[i].resolve()); // NOLINT
+  }
+
+  return objectTrace.resolve();
+}
+
 static QString record_crash_info(const QDir &dir, const InstanceInfo &info) {
   if (!dir.mkpath(".")) {
     qCritical() << "Failed creating folder to save crash information.";
@@ -167,6 +213,8 @@ static QString record_crash_info(const QDir &dir, const InstanceInfo &info) {
 
   auto crashSignal = qEnvironmentVariableIntValue("__NS_CRASH_SIGNAL");
   auto crashLogFd  = qEnvironmentVariableIntValue("__NS_CRASH_LOG_FD");
+
+  auto stacktrace = resolve_stack_trace(crashLogFd);
 
   auto logDupFd = dup(crashLogFd);
 
@@ -184,14 +232,14 @@ static QString record_crash_info(const QDir &dir, const InstanceInfo &info) {
     s << "Nightshell version: " << NS_VERSION << "\n";
     s << "Qt version: " << qVersion() << "\n";
 
-    s << "\n[/etc/os-release]\n";
+    s << "\n[OPERATING SYSTEM]\n";
 
     QFile osRelease{"/etc/os-release"};
     if (osRelease.open(QFile::ReadOnly)) {
       s << osRelease.readAll() << "\n";
       osRelease.close();
     } else {
-      s << "UNKNOWN\n";
+      s << "(no info available)\n";
     }
 
     s << "[CRASH CONTEXT]\n";
@@ -207,7 +255,16 @@ static QString record_crash_info(const QDir &dir, const InstanceInfo &info) {
       << "\n";
 
     s << "\n[STACK TRACE]\n";
-    s << "(not available)\n";
+    if (stacktrace.empty()) {
+      s << "(not available)\n";
+    } else {
+      auto formatter = cpptrace::formatter();
+      formatter.header(std::string());
+      formatter.colors(cpptrace::formatter::formatter::color_mode::none);
+
+      auto trace_str = formatter.format(stacktrace);
+      s << QString::fromStdString(trace_str) << '\n';
+    }
 
     infoFile.close();
 

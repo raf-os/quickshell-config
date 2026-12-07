@@ -14,6 +14,7 @@
 #include <QScopeGuard>
 #include <QtEnvironmentVariables>
 
+#include "gamemode.h"
 #include "hypr_monitor.h"
 #include "hypr_workspace.h"
 #include "hyprland_p.h"
@@ -31,6 +32,7 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
     : QObject(parent), d(std::make_unique<HyprlandPrivate>()) {
   d->workspaceManager = dependencies.workspaceManager;
   d->shellGlobal      = dependencies.shellGlobal;
+  d->gamemodeService  = dependencies.gamemodeService;
 
   m_kbdCooldownTimer.setInterval(KEYBOARD_SWITCH_COOLDOWN);
   m_kbdCooldownTimer.setSingleShot(true);
@@ -79,6 +81,13 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
   if (d->shellGlobal) {
     QObject::connect(d->shellGlobal, &ShellGlobal::screensChanged, this,
                      &Hyprland::queryMonitors);
+  }
+
+  if (d->gamemodeService) {
+    QObject::connect(d->gamemodeService, &services::Gamemode::activeChanged,
+                     this, &Hyprland::onGamemodeStateChanged);
+    QObject::connect(m_events, &HyprEvents::configReloaded, this,
+                     &Hyprland::onGamemodeStateChanged);
   }
 
   if (d->workspaceManager) {
@@ -192,6 +201,26 @@ void Hyprland::onWorkspaceRemoved(
     ns::wayland::workspaces::WorkspaceHandle *workspace) {}
 
 void Hyprland::onWorkspacesCleared() {}
+
+void Hyprland::onGamemodeStateChanged() {
+  auto state = d->gamemodeService->bindableActive().value();
+
+  if (state) {
+    applyOptions({
+        {"animations:enabled", false                                       },
+        {"general",
+         QVariantMap({{"gaps_in", 0}, {"gaps_out", 0}, {"border_size", 1}})},
+        {"decoration",         QVariantMap(
+                           {{"shadow:enabled", false},
+                            {"blur:enabled", false},
+                            {"glow:enabled", false}})}
+    });
+  } else {
+    if (m_hyprctl) {
+      m_hyprctl->call(this, "reload", nullptr);
+    }
+  }
+}
 
 void Hyprland::queryMonitors() {
   if (!m_hyprctl || d->shellGlobal) return;

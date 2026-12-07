@@ -4,7 +4,7 @@ find_package(
   COMPONENTS Core Gui Qml Quick ShaderTools
 )
 
-qt6_add_library(nightshell_components SHARED)
+qt6_add_library(nightshell_components STATIC)
 
 target_include_directories(
   nightshell_components
@@ -20,21 +20,20 @@ target_sources(
     debounced_properties.cpp
     stooltip.cpp
     tooltip_provider.cpp
-    windowmask.cpp
 )
 
-set_target_properties(
-  nightshell_components
-  PROPERTIES POSITION_INDEPENDENT_CODE ON
-)
+# set_target_properties(
+#   nightshell_components
+#   PROPERTIES POSITION_INDEPENDENT_CODE ON
+# )
 target_compile_definitions(
   nightshell_components
-  PRIVATE QML_MODULE_URI="${ORG_URI_PREFIX}.Components"
+  PRIVATE QML_MODULE_URI="ns.plugins.Components"
 )
 
 qt6_add_qml_module(
   nightshell_components
-  URI "${ORG_URI_PREFIX}.Components"
+  URI "ns.plugins.Components"
   VERSION 0.1
   QML_FILES RoundedClipRect.qml TooltipTemplate.qml
   DEPENDENCIES "${ORG_URI_PREFIX}.Configs"
@@ -64,4 +63,4 @@ target_link_libraries(
     nightshell_includes
 )
 
-install_qml_module(nightshell_components)
+# install_qml_module(nightshell_components)

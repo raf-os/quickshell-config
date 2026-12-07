@@ -1,6 +1,6 @@
 #include "windowmask.h"
 
-namespace ns::components {
+namespace ns {
 WindowMask::WindowMask(QObject *parent) : QObject(parent) {}
 
 QQmlListProperty<WindowMask> WindowMask::data() {
@@ -235,4 +235,4 @@ void WindowMaskAttached::evalSetMask() {
   m_window->setMask(finalRegion);
 }
 
-} // namespace ns::components
+} // namespace ns

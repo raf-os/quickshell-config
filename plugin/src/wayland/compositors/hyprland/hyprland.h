@@ -22,6 +22,10 @@ namespace utils {
 class KeyboardLayoutXMLSerializer;
 }
 
+namespace services {
+class Gamemode;
+};
+
 namespace wayland::workspaces {
 class WorkspaceManager;
 class WorkspaceHandle;
@@ -35,6 +39,7 @@ struct HyprlandDependencies {
   ns::ShellGlobal                           *shellGlobal              = nullptr;
   ns::wayland::workspaces::WorkspaceManager *workspaceManager         = nullptr;
   ns::utils::KeyboardLayoutXMLSerializer *keyboardLayoutXMLSerializer = nullptr;
+  ns::services::Gamemode                 *gamemodeService             = nullptr;
 };
 
 class HyprlandPrivate;
@@ -79,6 +84,7 @@ private slots:
       const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces);
   void onWorkspaceRemoved(ns::wayland::workspaces::WorkspaceHandle *workspace);
   void onWorkspacesCleared();
+  void onGamemodeStateChanged();
 
   void queryMonitors();
   void queryWorkspaces();

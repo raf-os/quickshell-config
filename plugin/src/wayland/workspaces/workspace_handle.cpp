@@ -34,6 +34,7 @@ void WorkspaceHandle::requestActive() {
     return;
   }
   ext_workspace_handle_v1::activate();
+  emit activateRequested();
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_id(const QString &id) {

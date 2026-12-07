@@ -92,6 +92,7 @@ public:
   }
 
 signals:
+  void activateRequested();
   void attachedData();
   void destroying();
   void idChanged();

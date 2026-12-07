@@ -21,24 +21,25 @@ class SToolTip : public QObject, public QQmlParserStatus {
   Q_INTERFACES(QQmlParserStatus)
 
   Q_PROPERTY(bool active READ default WRITE default NOTIFY activeChanged
-          BINDABLE bindableActive)
+                 BINDABLE bindableActive)
   Q_PROPERTY(QString text READ default WRITE default NOTIFY textChanged BINDABLE
-          bindableText)
+                 bindableText)
   Q_PROPERTY(int delay READ default WRITE default NOTIFY delayChanged BINDABLE
-          bindableDelay)
+                 bindableDelay)
   Q_PROPERTY(ns::components::TooltipAnchor::Enum anchor
-          READ default WRITE default NOTIFY anchorChanged BINDABLE
-              bindableAnchor)
+                 READ default WRITE default NOTIFY anchorChanged BINDABLE
+                     bindableAnchor)
   Q_PROPERTY(ns::components::TooltipAlignment::Enum alignment
-          READ default WRITE default NOTIFY alignmentChanged BINDABLE
-              bindableAlignment)
+                 READ default WRITE default NOTIFY alignmentChanged BINDABLE
+                     bindableAlignment)
   Q_PROPERTY(qreal offset READ default WRITE default NOTIFY offsetChanged
-          BINDABLE bindableOffset)
+                 BINDABLE bindableOffset)
 
 public:
   explicit SToolTip(QObject *parent = nullptr);
 
   void classBegin() override {}
+
   void componentComplete() override;
 
   [[nodiscard]] QBindable<bool>                   bindableActive();
@@ -65,7 +66,6 @@ private slots:
   void onReadyToRequest();
   void onActiveChanged();
   void onWindowChanged(QQuickWindow *window);
-  void onWindowDestroyed();
 
 private:
   bool          m_valid = false;
@@ -74,13 +74,15 @@ private:
 
   Q_OBJECT_BINDABLE_PROPERTY(SToolTip, bool, b_active, &SToolTip::activeChanged)
   Q_OBJECT_BINDABLE_PROPERTY(SToolTip, QString, b_text, &SToolTip::textChanged)
-  Q_OBJECT_BINDABLE_PROPERTY_WITH_ARGS(
-      SToolTip, int, b_delay, 1000, &SToolTip::delayChanged)
+  Q_OBJECT_BINDABLE_PROPERTY_WITH_ARGS(SToolTip, int, b_delay, 1000,
+                                       &SToolTip::delayChanged)
   Q_OBJECT_BINDABLE_PROPERTY_WITH_ARGS(SToolTip, TooltipAnchor::Enum, b_anchor,
-      TooltipAnchor::Bottom, &SToolTip::anchorChanged)
+                                       TooltipAnchor::Bottom,
+                                       &SToolTip::anchorChanged)
   Q_OBJECT_BINDABLE_PROPERTY_WITH_ARGS(SToolTip, TooltipAlignment::Enum,
-      b_alignment, TooltipAlignment::Middle, &SToolTip::alignmentChanged)
-  Q_OBJECT_BINDABLE_PROPERTY(
-      SToolTip, qreal, b_offset, &SToolTip::offsetChanged)
+                                       b_alignment, TooltipAlignment::Middle,
+                                       &SToolTip::alignmentChanged)
+  Q_OBJECT_BINDABLE_PROPERTY(SToolTip, qreal, b_offset,
+                             &SToolTip::offsetChanged)
 };
 } // namespace ns::components

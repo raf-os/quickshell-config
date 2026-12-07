@@ -1,12 +1,28 @@
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
+find_package(
+  Qt6
+  REQUIRED
+  COMPONENTS
+    Core
+    Gui
+    Qml
+    Quick
+    Network
+    DBus
+    WaylandClient
+    WaylandClientPrivate
+    ShaderTools
+)
 
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 
 qt6_add_executable(nightshell main.cpp)
 
-target_sources(nightshell PRIVATE crash_handler.cpp instance_info.cpp)
+# target_sources(nightshell PRIVATE)
 
 add_subdirectory(build-info)
+add_subdirectory(common)
+add_subdirectory(crash)
+add_subdirectory(services)
 add_subdirectory(qml)
 add_subdirectory(crash-gui)
 
@@ -17,8 +33,12 @@ target_link_libraries(
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
+    ns_common
+    ns_crash
     ns_core
-    ns_core_plugin
+    ns_services
+    nightshell_configs
+    nightshell_components
     ns_shell_root
     ns_shell_rootplugin
     nightshell_utils
@@ -26,6 +46,7 @@ target_link_libraries(
     nightshell_wayland_common
     nightshell_wayland_workspaces
     ns_wl_hyprland
+    ns_wl_hyprlandplugin
     ns_build_info
 )
 

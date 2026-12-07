@@ -38,6 +38,8 @@ void WorkspaceManager::ext_workspace_manager_v1_workspace(
                    &WorkspaceManager::onWorkspaceDestroyed);
   QObject::connect(_handle, &WorkspaceHandle::destroying, this,
                    &WorkspaceManager::onWorkspaceDestroyed);
+  QObject::connect(_handle, &WorkspaceHandle::activateRequested, this,
+                   &WorkspaceManager::onWorkspaceActivateRequested);
 
   _handle->init(handle);
   m_workspaces.append(_handle);
@@ -108,6 +110,10 @@ void WorkspaceManager::ext_workspace_manager_v1_finished() {
   m_workspaceMap.clear();
 
   emit workspacesCleared();
+}
+
+void WorkspaceManager::onWorkspaceActivateRequested() {
+  ext_workspace_manager_v1::commit();
 }
 
 void WorkspaceManager::onWorkspaceDestroyed() {

@@ -10,10 +10,12 @@
 #include <QStringView>
 #include <QUrl>
 #include <QtGlobal>
+#include <QtLogging>
 #include <unistd.h>
 
 #include "compositor_support.h"
 #include "crash_handler.h"
+#include "gamemode.h"
 #include "hyprland.h"
 #include "instance_info.h"
 #include "keyboard_layout_serializer.h"
@@ -44,6 +46,18 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
+  // clang-format off
+  qSetMessagePattern(
+    "%{if-debug}\033[1;34m[DEBUG]\033[0m%{endif}"
+    "%{if-info}\033[1;32m [INFO]\033[0m%{endif}"
+    "%{if-warning}\033[1;33m [WARN]\033[0m%{endif}"
+    "%{if-critical}\033[1;31m[CRITICAL]\033[0m%{endif}"
+    "%{if-fatal}\033[1;31m[FATAL]%{endif}"
+    " %{if-category}%{category}: %{endif}"
+    "%{message}\033[0m"
+  );
+  // clang-format on
+
   ns::crash::init_crash_handler();
 
   QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
@@ -60,8 +74,11 @@ int main(int argc, char *argv[]) {
   inst.pid        = pid;
   inst.launchTime = std::move(now);
 
-  store_instance_info(inst);
+  ns::crash::store_instance_info(inst);
 
+  qInfo() << "Instance ID:" << inst.instanceId;
+
+  // Uncomment to test crash handler
   // raise(SIGSEGV);
 
   QObject::connect(
@@ -80,18 +97,24 @@ int main(int argc, char *argv[]) {
   ns::utils::KeyboardLayoutXMLSerializer keyboardLayoutXMLSerializer{
       nullptr, &app};
 
+  ns::services::Gamemode gamemodeService{&app};
+
   ns::wayland::hyprland::Hyprland hyprland{
       {.shellGlobal                 = &shellGlobalSingleton,
        .workspaceManager            = &workspaceManager,
-       .keyboardLayoutXMLSerializer = &keyboardLayoutXMLSerializer},
+       .keyboardLayoutXMLSerializer = &keyboardLayoutXMLSerializer,
+       .gamemodeService             = &gamemodeService},
       &app
   };
 
-  engine.setExternalSingletonInstance("org.nightshell", "ShellGlobal",
+  engine.setExternalSingletonInstance("ns.plugins.Core", "ShellGlobal",
                                       &shellGlobalSingleton);
 
-  // engine.setExternalSingletonInstance("org.nightshell.Hyprland", "Hyprland",
-  //                                     &hyprland);
+  engine.setExternalSingletonInstance("ns.plugins.Wayland.Hyprland", "Hyprland",
+                                      &hyprland);
+
+  engine.setExternalSingletonInstance("ns.plugins.Services", "Gamemode",
+                                      &gamemodeService);
 
   engine.loadFromModule("ns", "Main");
 

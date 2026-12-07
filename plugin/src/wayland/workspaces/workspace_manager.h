@@ -45,6 +45,7 @@ signals:
   void atomicUpdate();
 
 private slots:
+  void onWorkspaceActivateRequested();
   void onWorkspaceDestroyed();
   void onWorkspaceGroupDestroyed();
 
