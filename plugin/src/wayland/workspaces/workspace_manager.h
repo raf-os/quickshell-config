@@ -25,6 +25,8 @@ public:
 
   using output_workspace_map_t = QMap<::wl_output *, QList<WorkspaceHandle *>>;
 
+  void startup();
+
   [[nodiscard]] QMap<QString, WorkspaceHandle *> workspaces() const;
   [[nodiscard]] output_workspace_map_t           workspaceOutputMap() const;
   [[nodiscard]] QList<WorkspaceGroup *>          groups() const;

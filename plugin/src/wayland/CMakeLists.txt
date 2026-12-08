@@ -69,7 +69,6 @@ target_link_libraries(
     myshell_interfaces
 )
 
-add_subdirectory(common)
 add_subdirectory(wlr)
 add_subdirectory(toplevels)
 add_subdirectory(screencopy)

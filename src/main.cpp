@@ -20,6 +20,7 @@
 #include "instance_info.h"
 #include "keyboard_layout_serializer.h"
 #include "shell_global.h"
+#include "toplevel_manager.h"
 #include "workspace_manager.h"
 
 namespace {
@@ -90,9 +91,19 @@ int main(int argc, char *argv[]) {
 
   ns::wayland::workspaces::WorkspaceManager workspaceManager{
       &compositorData, &app};
+  workspaceManager.startup();
+
+  ns::wayland::toplevels::ToplevelManager toplevelManager{
+      &compositorData, &app};
+  toplevelManager.startup();
 
   ns::ShellGlobal shellGlobalSingleton{
-      &compositorData, &app, &workspaceManager, &app};
+      {.compositorData   = &compositorData,
+       .workspaceManager = &workspaceManager,
+       .toplevelManager  = &toplevelManager},
+      &app,
+      &app
+  };
 
   ns::utils::KeyboardLayoutXMLSerializer keyboardLayoutXMLSerializer{
       nullptr, &app};

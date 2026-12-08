@@ -1,16 +1,16 @@
 #include "shell_global.h"
 
+#include "toplevel_manager.h"
 #include "workspace_manager.h"
 
 namespace ns {
 static ShellGlobal *s_instance = nullptr;
 
-ShellGlobal::ShellGlobal(
-    ns::wayland::CompositorData *compositor, QGuiApplication *app,
-    ns::wayland::workspaces::WorkspaceManager *workspaceManager,
-    QObject                                   *parent)
-    : QObject(parent), m_app(app), m_compositor(compositor),
-      m_workspaceManager(workspaceManager) {
+ShellGlobal::ShellGlobal(const ShellGlobalDependencies &dependencies,
+                         QGuiApplication *app, QObject *parent)
+    : QObject(parent), m_app(app), m_compositor(dependencies.compositorData),
+      m_workspaceManager(dependencies.workspaceManager),
+      m_toplevelManager(dependencies.toplevelManager) {
   if (s_instance) {
     qWarning() << "Attempted to create a ShellGlobal instance, yet one already "
                   "exists.";
@@ -56,6 +56,14 @@ ns::wayland::workspaces::WorkspaceManager *ShellGlobal::workspaceManager() {
         new ns::wayland::workspaces::WorkspaceManager(m_compositor, this);
   }
   return m_workspaceManager;
+}
+
+ns::wayland::toplevels::ToplevelManager *ShellGlobal::toplevelManager() {
+  if (!m_toplevelManager) {
+    m_toplevelManager =
+        new ns::wayland::toplevels::ToplevelManager(m_compositor, this);
+  }
+  return m_toplevelManager;
 }
 
 void ShellGlobal::onScreenAdded(QScreen *screen) {

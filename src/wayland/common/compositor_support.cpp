@@ -16,8 +16,13 @@ CompositorSupport CompositorData::current() const { return m_activeCompositor; }
 
 ICompositorSpecs *CompositorData::specs() const { return m_specs.get(); }
 
-CompositorFeatures CompositorData::features() const {
-  return m_specs->features();
+constexpr Compositor::Enum
+CompositorData::supportFor(CompositorFeatureSupport feature) const {
+  using enum CompositorFeatureSupport;
+  switch (feature) {
+  case ToplevelActivation: return Compositor::Hyprland;
+  default:                 return Compositor::None;
+  }
 }
 
 } // namespace ns::wayland

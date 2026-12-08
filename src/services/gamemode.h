@@ -7,7 +7,7 @@
 namespace ns::services {
 class Gamemode : public QObject {
   Q_OBJECT
-  QML_ELEMENT
+  QML_NAMED_ELEMENT(Gamemode)
   QML_SINGLETON
   QML_UNCREATABLE("Must be provided by C++")
 

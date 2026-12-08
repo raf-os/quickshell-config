@@ -64,12 +64,19 @@ function(gen_wayland_protocol target name dir)
       DEPENDS Qt6::qtwaylandscanner "${PATH}"
     )
 
-    add_library(
-      wl-proto-${name}-wl
-      STATIC
-      ${WS_CLIENT_HEADER}
-      ${WS_CLIENT_BODY}
-    )
+    if(NOT TARGET wl-proto-${name}-wl)
+      add_library(
+        wl-proto-${name}-wl
+        STATIC
+        ${WS_CLIENT_HEADER}
+        ${WS_CLIENT_BODY}
+      )
+      target_link_libraries(
+        wl-proto-${name}-wl
+        PRIVATE PkgConfig::WAYLAND_CLIENT
+      )
+    endif()
+
     add_library(${target} STATIC ${QWS_CLIENT_HEADER} ${QWS_CLIENT_BODY})
 
     # target_sources(
@@ -81,8 +88,6 @@ function(gen_wayland_protocol target name dir)
     set_target_properties(${target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
     target_include_directories(${target} INTERFACE ${PROTO_BUILD_PATH})
-
-    target_link_libraries(wl-proto-${name}-wl PRIVATE PkgConfig::WAYLAND_CLIENT)
 
     target_link_libraries(
       ${target}

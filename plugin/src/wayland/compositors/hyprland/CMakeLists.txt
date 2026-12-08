@@ -1,5 +1,7 @@
 find_package(Qt6 REQUIRED COMPONENTS Core Qml Network)
 
+add_subdirectory(toplevel-mapping)
+
 qt6_add_library(ns_wl_hyprland STATIC)
 
 target_sources(
@@ -10,6 +12,7 @@ target_sources(
     hyprevents.cpp
     hypr_monitor.cpp
     hypr_workspace.cpp
+    hypr_toplevel.cpp
     hypr_configs.cpp
 )
 
@@ -39,5 +42,6 @@ target_link_libraries(
     nightshell_utils
     ns_core
     ns_services
+    ns_wl_hyprland_toplevel_mapping
   PUBLIC nightshell_wayland_common
 )

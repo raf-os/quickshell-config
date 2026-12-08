@@ -13,7 +13,6 @@ QVariant HyprWorkspaceData::varAt(qsizetype idx) const {
   using enum ExportedProps;
   switch (static_cast<ExportedProps>(idx)) {
   case Id:            return QVariant::fromValue(b_id.value());
-  case MonitorId:     return QVariant::fromValue(b_monitorId.value());
   case HasFullscreen: return QVariant::fromValue(b_hasFullscreen.value());
   case LastWindowAddress:
     return QVariant::fromValue(b_lastWindowAddress.value());
@@ -22,10 +21,6 @@ QVariant HyprWorkspaceData::varAt(qsizetype idx) const {
 }
 
 QBindable<int> HyprWorkspaceData::bindableId() const { return &b_id; }
-
-QBindable<int> HyprWorkspaceData::bindableMonitorId() const {
-  return &b_monitorId;
-}
 
 QBindable<quint64> HyprWorkspaceData::bindableLastWindowAddress() const {
   return &b_lastWindowAddress;

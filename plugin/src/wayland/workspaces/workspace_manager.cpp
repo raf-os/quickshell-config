@@ -15,6 +15,12 @@ WorkspaceManager::WorkspaceManager(CompositorData *compositorData,
     : QWaylandClientExtensionTemplate(1, parent),
       m_compositorData(compositorData) {}
 
+void WorkspaceManager::startup() {
+  if (!isInitialized()) {
+    initialize();
+  }
+}
+
 QMap<QString, WorkspaceHandle *> WorkspaceManager::workspaces() const {
   return m_readyWorkspaces;
 }

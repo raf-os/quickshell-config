@@ -23,6 +23,8 @@ target_sources(
     object_repeater.cpp
     screen_info.cpp
     workspace_model.cpp
+    toplevel_model.cpp
+    toplevel_instance.cpp
     windowmask.cpp
 )
 
@@ -42,5 +44,5 @@ target_link_libraries(
     Qt6::Quick
     Qt6::WaylandClient
     Qt6::WaylandClientPrivate
-  PUBLIC nightshell_wayland_common nightshell_wayland_workspaces
+  PUBLIC ns_wayland_common nightshell_wayland_workspaces ns_wl_toplevels
 )

@@ -14,8 +14,6 @@ class HyprWorkspaceData : public QObject, public IWorkspaceData {
   Q_PROPERTY(bool hasFullscreen READ default NOTIFY hasFullscreenChanged
                  BINDABLE bindableHasFullscreen)
   Q_PROPERTY(int hypr_id READ default NOTIFY idChanged BINDABLE bindableId)
-  Q_PROPERTY(int monitorId READ default NOTIFY monitorIdChanged BINDABLE
-                 bindableMonitorId)
   Q_PROPERTY(quint64 lastWindowAddress READ default NOTIFY
                  lastWindowAddressChanged BINDABLE bindableLastWindowAddress)
 
@@ -24,7 +22,6 @@ public:
 
   enum class ExportedProps : uint8_t {
     Id,
-    MonitorId,
     HasFullscreen,
     LastWindowAddress,
     PROPS_MAX
@@ -39,7 +36,6 @@ public:
   [[nodiscard]] QVariant varAt(qsizetype idx) const override;
 
   [[nodiscard]] QBindable<int>     bindableId() const;
-  [[nodiscard]] QBindable<int>     bindableMonitorId() const;
   [[nodiscard]] QBindable<quint64> bindableLastWindowAddress() const;
   [[nodiscard]] QBindable<bool>    bindableHasFullscreen() const;
 
@@ -56,7 +52,6 @@ private:
 
   BPROP(bool, hasFullscreen)
   BPROP(int, id)
-  BPROP(int, monitorId)
   BPROP(quint64, lastWindowAddress)
 #undef BPROP
 };

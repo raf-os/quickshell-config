@@ -26,6 +26,11 @@ namespace services {
 class Gamemode;
 };
 
+namespace wayland::toplevels {
+class ToplevelManager;
+class ToplevelHandle;
+} // namespace wayland::toplevels
+
 namespace wayland::workspaces {
 class WorkspaceManager;
 class WorkspaceHandle;
@@ -35,9 +40,12 @@ class ShellGlobal;
 } // namespace ns
 
 namespace ns::wayland::hyprland {
+class HyprToplevelMappingManager;
+
 struct HyprlandDependencies {
   ns::ShellGlobal                           *shellGlobal              = nullptr;
   ns::wayland::workspaces::WorkspaceManager *workspaceManager         = nullptr;
+  ns::wayland::toplevels::ToplevelManager   *toplevelManager          = nullptr;
   ns::utils::KeyboardLayoutXMLSerializer *keyboardLayoutXMLSerializer = nullptr;
   ns::services::Gamemode                 *gamemodeService             = nullptr;
 };
@@ -72,6 +80,8 @@ public:
 
   Q_INVOKABLE void applyOptions(const QVariantMap &options);
 
+  void activateToplevel(quint64 address);
+
 public slots:
   void switchKeyboardLayout(const QString &cmd,
                             const QString &device = "current");
@@ -84,8 +94,13 @@ private slots:
       const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces);
   void onWorkspaceRemoved(ns::wayland::workspaces::WorkspaceHandle *workspace);
   void onWorkspacesCleared();
+
+  void onToplevelAdded(ns::wayland::toplevels::ToplevelHandle *toplevel);
+  void onToplevelRemoved(ns::wayland::toplevels::ToplevelHandle *toplevel);
+
   void onGamemodeStateChanged();
 
+  void queryClients();
   void queryMonitors();
   void queryWorkspaces();
 
