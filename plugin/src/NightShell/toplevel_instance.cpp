@@ -10,11 +10,28 @@ ToplevelInstance::ToplevelInstance(ToplevelInstance::handle_t *handle,
     : QObject(parent), m_handle(handle) {
   QObject::connect(handle, &handle_t::atomicUpdate, this,
                    &ToplevelInstance::onAtomicUpdate);
+
+  b_hasInterface = m_handle->hasData(); // NOLINT
+  if (!b_hasInterface.value()) {
+    QObject::connect(
+        handle, &handle_t::dataAttached, this,
+        [this] { b_hasInterface = true; }, Qt::SingleShotConnection);
+  }
+}
+
+ToplevelInstance::handle_t *ToplevelInstance::waylandHandle() {
+  return m_handle;
 }
 
 QBindable<QString> ToplevelInstance::bindableTitle() const { return &b_title; }
 
 QBindable<QString> ToplevelInstance::bindableAppId() const { return &b_appId; }
+
+QBindable<bool> ToplevelInstance::bindableHasInterface() {
+  return &b_hasInterface;
+}
+
+void ToplevelInstance::activate() { m_handle->activate(); }
 
 void ToplevelInstance::onAtomicUpdate() {
   QScopedPropertyUpdateGroup scope;

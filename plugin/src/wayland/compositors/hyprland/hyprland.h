@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QProperty>
@@ -48,6 +49,11 @@ struct HyprlandDependencies {
   ns::wayland::toplevels::ToplevelManager   *toplevelManager          = nullptr;
   ns::utils::KeyboardLayoutXMLSerializer *keyboardLayoutXMLSerializer = nullptr;
   ns::services::Gamemode                 *gamemodeService             = nullptr;
+};
+
+struct OpenWindowAssignment {
+  quint64 windowAddress;
+  QString workspaceAddress;
 };
 
 class HyprlandPrivate;
@@ -97,6 +103,7 @@ private slots:
 
   void onToplevelAdded(ns::wayland::toplevels::ToplevelHandle *toplevel);
   void onToplevelRemoved(ns::wayland::toplevels::ToplevelHandle *toplevel);
+  void onToplevelAddressed(quint64 address);
 
   void onGamemodeStateChanged();
 
@@ -116,8 +123,10 @@ private:
 
   std::unique_ptr<HyprlandPrivate> d;
 
-  QString m_socketPath;
-  QTimer  m_kbdCooldownTimer;
+  QString                                     m_socketPath;
+  QTimer                                      m_kbdCooldownTimer;
+  QHash<quint64, toplevels::ToplevelHandle *> m_addressMap;
+  QList<OpenWindowAssignment>                 m_pendingWindowAssignments;
 
   Hyprctl     *m_hyprctl     = nullptr;
   HyprEvents  *m_events      = nullptr;

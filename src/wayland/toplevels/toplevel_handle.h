@@ -35,6 +35,8 @@ public:
   void
   ext_foreign_toplevel_handle_v1_identifier(const QString &identifier) override;
 
+  Q_INVOKABLE void activate();
+
   template <typename T>
     requires std::is_base_of_v<IToplevelInterface, T>
   T *getData() {

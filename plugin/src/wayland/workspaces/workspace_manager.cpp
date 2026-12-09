@@ -33,7 +33,7 @@ WorkspaceManager::workspaceOutputMap() const {
 QList<WorkspaceGroup *> WorkspaceManager::groups() const { return m_groups; }
 
 qsizetype WorkspaceManager::workspaceCount() const {
-  return m_workspaces.size();
+  return m_readyWorkspaces.size();
 }
 
 void WorkspaceManager::ext_workspace_manager_v1_workspace(
@@ -48,7 +48,7 @@ void WorkspaceManager::ext_workspace_manager_v1_workspace(
                    &WorkspaceManager::onWorkspaceActivateRequested);
 
   _handle->init(handle);
-  m_workspaces.append(_handle);
+  m_stagingWorkspaces.append(_handle);
 }
 
 void WorkspaceManager::ext_workspace_manager_v1_workspace_group(
@@ -85,11 +85,11 @@ void WorkspaceManager::ext_workspace_manager_v1_done() {
       }
 
       for (const auto &wp : group->workspaces()) {
-        auto matchIt =
-            std::ranges::find_if(m_workspaces, [&wp](WorkspaceHandle *h) {
-              return h->object() == wp;
-            });
-        if (matchIt == m_workspaces.end() || it->contains(*matchIt)) continue;
+        auto matchIt = std::ranges::find_if(
+            m_stagingWorkspaces,
+            [&wp](WorkspaceHandle *h) { return h->object() == wp; });
+        if (matchIt == m_stagingWorkspaces.end() || it->contains(*matchIt))
+          continue;
         it->append(*matchIt);
       }
     }
@@ -107,12 +107,17 @@ void WorkspaceManager::ext_workspace_manager_v1_finished() {
   }
   m_groups.clear();
 
-  for (auto workspace : m_workspaces) {
+  for (auto workspace : m_stagingWorkspaces) {
     workspace->deleteLater();
   }
-  m_workspaces.clear();
   m_stagingWorkspaces.clear();
+
+  for (auto it = m_readyWorkspaces.begin(); it != m_readyWorkspaces.end(); it++)
+  {
+    it.value()->deleteLater();
+  }
   m_readyWorkspaces.clear();
+
   m_workspaceMap.clear();
 
   emit workspacesCleared();
@@ -126,7 +131,6 @@ void WorkspaceManager::onWorkspaceDestroyed() {
   auto workspace = static_cast<WorkspaceHandle *>(sender());
 
   if (workspace) {
-    m_workspaces.removeOne(workspace);
     m_stagingWorkspaces.removeOne(workspace);
     m_readyWorkspaces.remove(workspace->bindableId().value());
     for (auto [o, list] : m_workspaceMap.asKeyValueRange()) {

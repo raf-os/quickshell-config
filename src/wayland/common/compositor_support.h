@@ -19,7 +19,10 @@ enum Enum : uint32_t { // NOLINT
 Q_ENUM_NS(Enum)
 } // namespace Compositor
 
-enum class CompositorFeatureSupport : uint32_t { ToplevelActivation };
+enum class CompositorFeatureSupport : uint32_t {
+  ToplevelActivation,
+  MapToplevelToWorkspace
+};
 
 using CompositorSupport = Compositor::Enum;
 
@@ -57,7 +60,8 @@ public:
   [[nodiscard]] ICompositorSpecs *specs() const;
 
   [[nodiscard]] constexpr Compositor::Enum
-  supportFor(CompositorFeatureSupport feature) const;
+                     supportFor(CompositorFeatureSupport feature) const;
+  [[nodiscard]] bool hasSupportFor(CompositorFeatureSupport feature) const;
 
 private:
   CompositorSupport                 m_activeCompositor;

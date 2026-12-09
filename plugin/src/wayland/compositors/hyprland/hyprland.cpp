@@ -122,15 +122,7 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
     for (auto [id, toplevel] :
          d->toplevelManager->toplevels().asKeyValueRange())
     {
-      auto attached = toplevel->getData<HyprToplevel>();
-      if (!attached) {
-        qCFatal(NS_LOG_HYPRLAND)
-            << "Unable to attach hyprland-specific toplevel data. Either "
-               "hyprland libraries were not installed correctly or a "
-               "non-hyprland compositor is running.";
-      }
-      attached->setInitialProperties(this, d->hyprToplevelManager,
-                                     toplevel->object());
+      onToplevelAdded(toplevel);
     }
   }
 }
@@ -238,13 +230,45 @@ void Hyprland::onToplevelAdded(
           << "Attempted attaching hyprland data to toplevel, but hyprland "
              "is not set up as the active compositor!";
     }
-    attached->setInitialProperties(this, d->hyprToplevelManager,
+    attached->setInitialProperties(this, d->hyprToplevelManager, toplevel,
                                    toplevel->object());
+    if (attached->isValid()) {
+      m_addressMap.insert(attached->address(), attached->parentHandle());
+
+      auto it =
+          std::ranges::find(m_pendingWindowAssignments, attached->address(),
+                            &OpenWindowAssignment::windowAddress);
+      if (it != m_pendingWindowAssignments.end()) {
+        // TODO: assign to workspace
+
+        m_pendingWindowAssignments.erase(it);
+      }
+    } else {
+      QObject::connect(attached, &HyprToplevel::toplevelAddressed, this,
+                       &Hyprland::onToplevelAddressed,
+                       Qt::SingleShotConnection);
+    }
   }
 }
 
 void Hyprland::onToplevelRemoved(
-    ns::wayland::toplevels::ToplevelHandle *toplevel) {}
+    ns::wayland::toplevels::ToplevelHandle *toplevel) {
+  auto tl = static_cast<ns::wayland::toplevels::ToplevelHandle *>(sender());
+
+  for (auto it = m_addressMap.begin(); it != m_addressMap.end(); it++) {
+    if (it.value() == tl) {
+      m_addressMap.erase(it);
+      break;
+    }
+  }
+}
+
+void Hyprland::onToplevelAddressed(quint64 address) {
+  auto tl = static_cast<HyprToplevel *>(sender());
+
+  auto handle = tl->parentHandle();
+  m_addressMap.insert(tl->address(), handle);
+}
 
 void Hyprland::onGamemodeStateChanged() {
   auto state = d->gamemodeService->bindableActive().value();

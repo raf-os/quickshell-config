@@ -19,10 +19,19 @@ ICompositorSpecs *CompositorData::specs() const { return m_specs.get(); }
 constexpr Compositor::Enum
 CompositorData::supportFor(CompositorFeatureSupport feature) const {
   using enum CompositorFeatureSupport;
+  // NOLINTBEGIN (bugprone-branch-clone)
   switch (feature) {
-  case ToplevelActivation: return Compositor::Hyprland;
-  default:                 return Compositor::None;
+  case ToplevelActivation:     return Compositor::Hyprland;
+  case MapToplevelToWorkspace: return Compositor::Hyprland;
   }
+  // NOLINTEND (bugprone-branch-clone)
+
+  return Compositor::None;
+}
+
+bool CompositorData::hasSupportFor(CompositorFeatureSupport feature) const {
+  if (m_activeCompositor == CompositorSupport::None) return false;
+  return (supportFor(feature) & m_activeCompositor) == m_activeCompositor;
 }
 
 } // namespace ns::wayland

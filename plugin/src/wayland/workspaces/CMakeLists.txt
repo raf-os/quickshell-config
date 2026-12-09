@@ -44,6 +44,11 @@ qt_generate_export_macros(
 
 target_link_libraries(
   nightshell_wayland_workspaces
-  PRIVATE Qt6::Core Qt6::Qml Qt6::WaylandClient Qt6::WaylandClientPrivate
+  PRIVATE
+    Qt6::Core
+    Qt6::Qml
+    Qt6::WaylandClient
+    Qt6::WaylandClientPrivate
+    ns_wl_toplevels
   PUBLIC wlp_ext_workspace ns_wayland_common
 )

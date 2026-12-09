@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QList>
 #include <QObject>
 #include <QProperty>
 #include <QtTypes>
@@ -7,6 +8,8 @@
 #include "iworkspace_data.h"
 
 namespace ns::wayland::hyprland {
+class HyprToplevel;
+
 class HyprWorkspaceData : public QObject, public IWorkspaceData {
   Q_OBJECT
   Q_INTERFACES(ns::IWorkspaceData)
@@ -39,11 +42,18 @@ public:
   [[nodiscard]] QBindable<quint64> bindableLastWindowAddress() const;
   [[nodiscard]] QBindable<bool>    bindableHasFullscreen() const;
 
+  void attachToplevel(HyprToplevel *toplevel);
+  void detachToplevel(HyprToplevel *toplevel);
+
+private slots:
+  void onToplevelDestroyed();
+
 signals:
   void idChanged();
   void monitorIdChanged();
   void lastWindowAddressChanged();
   void hasFullscreenChanged();
+  void childToplevelsChanged();
 
 private:
 #define BPROP(Type, Name)                                                      \
@@ -54,5 +64,7 @@ private:
   BPROP(int, id)
   BPROP(quint64, lastWindowAddress)
 #undef BPROP
+
+  QList<HyprToplevel *> m_toplevels;
 };
 } // namespace ns::wayland::hyprland

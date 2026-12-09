@@ -237,80 +237,81 @@ void WorkspaceModel::workspacesAtomicUpdate() {
 }
 
 // QmlWorkspaceDynamicAttached
-QmlWorkspaceDynamicAttached::QmlWorkspaceDynamicAttached(QObject *parent)
-    : QObject(parent) {}
-
-void QmlWorkspaceDynamicAttached::componentComplete() { setupBindings(); }
-
-[[nodiscard]] wayland::workspaces::WorkspaceHandle *
-QmlWorkspaceDynamicAttached::handle() {
-  return m_handle;
-}
-
-void QmlWorkspaceDynamicAttached::setHandle(
-    wayland::workspaces::WorkspaceHandle *handle) {
-  if (m_handle == handle) return;
-
-  m_bindingsSetup = false;
-
-  if (m_handle) {
-    QObject::disconnect(m_handle, nullptr, this, nullptr);
-  }
-
-  m_handle = handle;
-
-  setupBindings();
-}
-
-void QmlWorkspaceDynamicAttached::onDataAttached() { setupBindings(); }
-
-void QmlWorkspaceDynamicAttached::setupBindings() {
-  if (m_bindingsSetup || !m_handle) return;
-
-  if (!m_handle->hasData()) {
-    QObject::connect(m_handle, &WorkspaceHandle::attachedData, this,
-                     &QmlWorkspaceDynamicAttached::onDataAttached,
-                     Qt::SingleShotConnection);
-    return;
-  }
-
-  const auto specs    = m_handle->compositorSpecs();
-  const auto props    = specs->workspaceProps();
-  auto       hData    = qobject_cast<IWorkspaceData *>(m_handle->data());
-  auto       hDataObj = hData->qobject();
-  auto       hMeta    = hDataObj->metaObject();
-
-  auto refMeta = this->metaObject();
-  for (auto i = refMeta->propertyOffset(); i < refMeta->propertyCount(); i++) {
-    QMetaProperty refProp = refMeta->property(i);
-    if (!refProp.isWritable() || !refProp.hasNotifySignal()) return;
-
-    auto pName = refProp.name();
-
-    if (!props.contains(QByteArray(pName))) continue;
-
-    auto targetIdx = hMeta->indexOfProperty(pName);
-    if (targetIdx == -1) continue;
-
-    auto hProp = hMeta->property(targetIdx);
-    if (!hProp.isReadable() || !hProp.hasNotifySignal()) continue;
-
-    auto referenceIdx = i;
-
-    refProp.write(this, hProp.read(m_handle));
-    hMeta->connect(m_handle, hProp.notifySignal(), this,
-                   [targetIdx, referenceIdx, this] {
-                     auto rMeta = this->metaObject();
-                     auto tMeta = m_handle->metaObject();
-
-                     auto rProp = rMeta->property(referenceIdx);
-                     auto tProp = tMeta->property(targetIdx);
-
-                     rProp.write(this, tProp.read(m_handle));
-                   });
-  }
-
-  m_bindingsSetup = true;
-}
+// QmlWorkspaceDynamicAttached::QmlWorkspaceDynamicAttached(QObject *parent)
+//     : QObject(parent) {}
+//
+// void QmlWorkspaceDynamicAttached::componentComplete() { setupBindings(); }
+//
+// [[nodiscard]] wayland::workspaces::WorkspaceHandle *
+// QmlWorkspaceDynamicAttached::handle() {
+//   return m_handle;
+// }
+//
+// void QmlWorkspaceDynamicAttached::setHandle(
+//     wayland::workspaces::WorkspaceHandle *handle) {
+//   if (m_handle == handle) return;
+//
+//   m_bindingsSetup = false;
+//
+//   if (m_handle) {
+//     QObject::disconnect(m_handle, nullptr, this, nullptr);
+//   }
+//
+//   m_handle = handle;
+//
+//   setupBindings();
+// }
+//
+// void QmlWorkspaceDynamicAttached::onDataAttached() { setupBindings(); }
+//
+// void QmlWorkspaceDynamicAttached::setupBindings() {
+//   if (m_bindingsSetup || !m_handle) return;
+//
+//   if (!m_handle->hasData()) {
+//     QObject::connect(m_handle, &WorkspaceHandle::attachedData, this,
+//                      &QmlWorkspaceDynamicAttached::onDataAttached,
+//                      Qt::SingleShotConnection);
+//     return;
+//   }
+//
+//   const auto specs    = m_handle->compositorSpecs();
+//   const auto props    = specs->workspaceProps();
+//   auto       hData    = qobject_cast<IWorkspaceData *>(m_handle->data());
+//   auto       hDataObj = hData->qobject();
+//   auto       hMeta    = hDataObj->metaObject();
+//
+//   auto refMeta = this->metaObject();
+//   for (auto i = refMeta->propertyOffset(); i < refMeta->propertyCount(); i++)
+//   {
+//     QMetaProperty refProp = refMeta->property(i);
+//     if (!refProp.isWritable() || !refProp.hasNotifySignal()) return;
+//
+//     auto pName = refProp.name();
+//
+//     if (!props.contains(QByteArray(pName))) continue;
+//
+//     auto targetIdx = hMeta->indexOfProperty(pName);
+//     if (targetIdx == -1) continue;
+//
+//     auto hProp = hMeta->property(targetIdx);
+//     if (!hProp.isReadable() || !hProp.hasNotifySignal()) continue;
+//
+//     auto referenceIdx = i;
+//
+//     refProp.write(this, hProp.read(m_handle));
+//     hMeta->connect(m_handle, hProp.notifySignal(), this,
+//                    [targetIdx, referenceIdx, this] {
+//                      auto rMeta = this->metaObject();
+//                      auto tMeta = m_handle->metaObject();
+//
+//                      auto rProp = rMeta->property(referenceIdx);
+//                      auto tProp = tMeta->property(targetIdx);
+//
+//                      rProp.write(this, tProp.read(m_handle));
+//                    });
+//   }
+//
+//   m_bindingsSetup = true;
+// }
 
 } // namespace ns

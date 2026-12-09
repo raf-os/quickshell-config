@@ -15,33 +15,11 @@
 #include "qwayland-ext-workspace-v1.h"
 #include "workspace_enums.h"
 
+namespace ns::wayland::toplevels {
+class ToplevelHandle;
+}
+
 namespace ns::wayland::workspaces {
-// namespace WorkspaceState {
-// Q_NAMESPACE_EXPORT(NS_WAYLAND_WORKSPACES_EXPORT)
-//
-// enum Enum : uint32_t {
-//   Error  = 0,
-//   Active = 1 << 0,
-//   Urgent = 1 << 1,
-//   Hidden = 1 << 2
-// };
-//
-// Q_ENUM_NS(Enum)
-// }; // namespace WorkspaceState
-//
-// namespace WorkspaceCapabilities {
-// Q_NAMESPACE_EXPORT(NS_WAYLAND_WORKSPACES_EXPORT)
-//
-// enum Enum : uint32_t {
-//   None       = 0,
-//   Activate   = 1 << 0,
-//   Deactivate = 1 << 1,
-//   Remove     = 1 << 2,
-//   Assign     = 1 << 3
-// };
-//
-// Q_ENUM_NS(Enum)
-// }; // namespace WorkspaceCapabilities
 
 class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceHandle
     : public QObject,

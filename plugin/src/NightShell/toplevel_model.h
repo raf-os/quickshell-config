@@ -5,27 +5,48 @@
 #include <QObject>
 #include <QtQmlIntegration>
 
-#include "shell_global.h"
 #include "toplevel_instance.h"
 
 namespace ns::wayland::toplevels {
 class ToplevelManager;
+class ToplevelHandle;
 }; // namespace ns::wayland::toplevels
 
 namespace ns {
-class ToplevelModel : public QAbstractListModel {
+class AbstractToplevelModel : public QAbstractListModel {
   Q_OBJECT
-  QML_ELEMENT
-
-  Q_PROPERTY(ns::ShellGlobal *shellGlobal READ shellGlobal WRITE setShellGlobal
-                 NOTIFY shellGlobalChanged)
+  QML_NAMED_ELEMENT(ToplevelModel)
+  QML_UNCREATABLE("")
 
 public:
-  explicit ToplevelModel(QObject *parent = nullptr);
+  using handle_t = ns::wayland::toplevels::ToplevelHandle;
+
+  explicit AbstractToplevelModel(QObject *parent = nullptr)
+      : QAbstractListModel(parent) {}
+
+  [[nodiscard]] int rowCount(const QModelIndex &idx) const override;
+
+public slots:
+  void insertToplevel(handle_t *handle);
+  void removeToplevel(handle_t *handle);
+
+private slots:
+  void onToplevelDestroyed();
 
 private:
-  ShellGlobal *m_shellGlobal = nullptr;
-
   QList<ToplevelInstance *> m_toplevels;
+};
+
+class ToplevelModel : public AbstractToplevelModel {
+  Q_OBJECT
+  QML_NAMED_ELEMENT(GlobalToplevelModel)
+  QML_UNCREATABLE("Provided by ShellGlobal")
+
+public:
+  explicit ToplevelModel(wayland::toplevels::ToplevelManager *manager,
+                         QObject                             *parent = nullptr);
+
+private:
+  wayland::toplevels::ToplevelManager *m_manager = nullptr;
 };
 } // namespace ns

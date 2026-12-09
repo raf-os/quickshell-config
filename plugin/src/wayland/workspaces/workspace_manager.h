@@ -56,7 +56,6 @@ private:
 
   output_workspace_map_t   m_workspaceMap;
   QList<WorkspaceGroup *>  m_groups;
-  QList<WorkspaceHandle *> m_workspaces;
   QList<WorkspaceHandle *> m_stagingWorkspaces;
   // Workspaces indexed by their IDs
   QMap<QString, WorkspaceHandle *> m_readyWorkspaces;

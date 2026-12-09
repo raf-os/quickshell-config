@@ -1,5 +1,7 @@
 #include "toplevel_handle.h"
 
+#include "ns_wayland_toplevels_debug.h"
+
 namespace ns::wayland::toplevels {
 ToplevelHandle::ToplevelHandle(QObject *parent) : QObject(parent) {}
 
@@ -42,6 +44,16 @@ void ToplevelHandle::ext_foreign_toplevel_handle_v1_app_id(
 void ToplevelHandle::ext_foreign_toplevel_handle_v1_identifier(
     const QString &identifier) {
   m_identifier = identifier;
+}
+
+void ToplevelHandle::activate() {
+  if (!hasData()) {
+    qDebug() << "Attempted activating toplevel without an attached compositor "
+                "interface.";
+    return;
+  }
+
+  m_interface->activate();
 }
 
 } // namespace ns::wayland::toplevels

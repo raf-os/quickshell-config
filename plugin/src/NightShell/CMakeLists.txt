@@ -22,6 +22,7 @@ target_sources(
     shell_root.cpp
     object_repeater.cpp
     screen_info.cpp
+    workspace_instance.cpp
     workspace_model.cpp
     toplevel_model.cpp
     toplevel_instance.cpp

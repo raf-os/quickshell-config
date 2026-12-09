@@ -7,6 +7,10 @@
 #include "itoplevel_interface.h"
 #include "wayland-ext-foreign-toplevel-list-v1-client-protocol.h"
 
+namespace ns::wayland::toplevels {
+class ToplevelHandle;
+}
+
 namespace ns::wayland::hyprland {
 class Hyprland;
 class HyprToplevelMappingManager;
@@ -27,8 +31,12 @@ public:
   QObject *toQObject() override;
   void     activate() override;
 
+  [[nodiscard]] toplevels::ToplevelHandle *parentHandle();
+  [[nodiscard]] quint64                    address() const;
+
   void setInitialProperties(Hyprland                         *hyprSingleton,
                             HyprToplevelMappingManager       *toplevelManager,
+                            toplevels::ToplevelHandle        *toplevel,
                             ::ext_foreign_toplevel_handle_v1 *handle);
 
   bool isValid() const;
@@ -43,6 +51,7 @@ public:
   static void on_mapping_fail(void *data);
 
 signals:
+  void toplevelAddressed(quint64 address);
   void isValidChanged();
   void fullscreenChanged();
   void workspaceAddressChanged();
@@ -51,6 +60,7 @@ private:
   quint64                           m_address  = 0;
   Hyprland                         *m_hyprland = nullptr;
   HyprToplevelMappingManager       *m_manager  = nullptr;
+  toplevels::ToplevelHandle        *m_toplevel = nullptr;
   ::ext_foreign_toplevel_handle_v1 *m_handle   = nullptr;
 
   Q_OBJECT_BINDABLE_PROPERTY(HyprToplevel, bool, b_isValid,
