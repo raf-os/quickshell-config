@@ -34,6 +34,7 @@ qt6_add_qml_module(
   URI "ns.plugins.Core"
   VERSION 0.1
   PLUGIN_TARGET ns_core_plugin
+  DEPENDENCIES QtQml
 )
 
 target_link_libraries(
@@ -45,5 +46,6 @@ target_link_libraries(
     Qt6::Quick
     Qt6::WaylandClient
     Qt6::WaylandClientPrivate
-  PUBLIC ns_wayland_common nightshell_wayland_workspaces ns_wl_toplevels
+    nightshell_wayland_workspaces
+  PUBLIC ns_wayland_common ns_wl_toplevels
 )

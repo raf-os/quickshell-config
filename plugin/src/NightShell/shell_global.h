@@ -11,6 +11,7 @@
 
 #include "compositor_support.h"
 #include "screen_info.h"
+#include "workspace_model.h"
 
 // Forward decls to speed up compilation
 namespace ns::wayland {
@@ -45,6 +46,8 @@ class ShellGlobal : public QObject {
   Q_PROPERTY(QList<ns::ScreenInfo *> screens READ screens NOTIFY screensChanged)
   Q_PROPERTY(
       ns::wayland::Compositor::Enum compositor READ compositorId CONSTANT)
+  Q_PROPERTY(
+      ns::GlobalWorkspaceModel *workspaces READ globalWorkspaces CONSTANT)
 
 public:
   explicit ShellGlobal(const ShellGlobalDependencies &dependencies,
@@ -58,7 +61,7 @@ public:
   [[nodiscard]] ns::wayland::CompositorData   *compositor();
   [[nodiscard]] ns::wayland::CompositorSupport compositorId() const;
 
-  [[nodiscard]] bool hasWorkspaceIntrospection() const;
+  GlobalWorkspaceModel *globalWorkspaces();
 
   ns::wayland::workspaces::WorkspaceManager *workspaceManager();
   ns::wayland::toplevels::ToplevelManager   *toplevelManager();
@@ -73,6 +76,8 @@ private slots:
 
 private:
   QGuiApplication *m_app;
+
+  GlobalWorkspaceModel *m_workspaces = nullptr;
 
   QMap<QScreen *, ScreenInfo *> m_screenMap;
   ns::wayland::CompositorData  *m_compositor = nullptr;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <utility>
 
 #include <QFileInfo>
 #include <QJsonArray>
@@ -36,6 +37,7 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
   d->workspaceManager    = dependencies.workspaceManager;
   d->shellGlobal         = dependencies.shellGlobal;
   d->gamemodeService     = dependencies.gamemodeService;
+  d->toplevelManager     = dependencies.toplevelManager;
   d->hyprToplevelManager = new HyprToplevelMappingManager(this);
 
   m_kbdCooldownTimer.setInterval(KEYBOARD_SWITCH_COOLDOWN);
@@ -105,9 +107,7 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
                      &workspaces::WorkspaceManager::workspacesCleared, this,
                      &Hyprland::onWorkspacesCleared);
 
-    for (auto [idx, workspace] :
-         d->workspaceManager->workspaces().asKeyValueRange())
-    {
+    for (auto &workspace : d->workspaceManager->workspaces()) {
       auto attached = workspace->getData<HyprWorkspaceData>();
       if (!attached) {
         qCFatal(NS_LOG_HYPRLAND)
@@ -118,7 +118,7 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
     }
   }
 
-  if (d->hyprToplevelManager) {
+  if (d->hyprToplevelManager && d->toplevelManager) {
     for (auto [id, toplevel] :
          d->toplevelManager->toplevels().asKeyValueRange())
     {
@@ -476,22 +476,30 @@ void Hyprland::queryWorkspaces() {
       if (!w.isObject()) continue;
 
       auto workspace = w.toObject();
-      auto address   = workspace.value("address").toString();
 
-      if (address.isEmpty()) continue;
+      if (!workspace.contains("id")) continue;
 
-      auto it = workspaces.find(address);
+      auto id = workspace.value("id").toInteger(-1);
+
+      if (id == -1) continue;
+
+      auto it = std::ranges::find_if(
+          workspaces, [&id](workspaces::WorkspaceHandle *handle) {
+            if (handle->coordinates().size() == 0) return false;
+            return std::cmp_equal(handle->coordinates().at(0), id);
+          });
 
       if (it == workspaces.end()) continue;
 
-      auto wData = it.value()->getData<HyprWorkspaceData>();
+      auto address = workspace.value("address").toString();
+
+      auto wData = (*it)->getData<HyprWorkspaceData>();
       if (!wData) {
         qCFatal(NS_LOG_HYPRLAND)
             << "Unable to cast workspace data to HyprWorkspaceData!";
       }
 
-      auto wId = workspace.value("id").toInteger();
-      wData->bindableId().setValue(static_cast<int>(wId));
+      wData->bindableId().setValue(static_cast<int>(id));
 
       auto hasFullscreen = workspace.value("hasFullscreen").toBool();
       wData->bindableHasFullscreen().setValue(hasFullscreen);

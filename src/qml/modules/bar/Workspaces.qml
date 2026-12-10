@@ -12,10 +12,12 @@ Item {
 
   required property InstanceContext context
 
-  WorkspaceModel {
+  WorkspaceModelProxy {
     id: workspaceModel
-    shellGlobal: ShellGlobal
-    screenFilter: root.context.screen
+    parentModel: ShellGlobal.workspaces
+    filterer: WorkspaceFilterScreen {
+      screen: root.context.screen
+    }
   }
 
   implicitWidth: Math.min(listView.contentWidth, 256)

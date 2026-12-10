@@ -8,7 +8,7 @@ ToplevelHandle::ToplevelHandle(QObject *parent) : QObject(parent) {}
 ToplevelHandle::ToplevelHandle(::ext_foreign_toplevel_handle_v1 *handle,
                                QObject                          *parent)
     : ToplevelHandle(parent) {
-  init(handle);
+  if (!isInitialized()) init(handle);
 }
 
 ToplevelHandle::~ToplevelHandle() = default;

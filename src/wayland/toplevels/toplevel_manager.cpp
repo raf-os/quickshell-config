@@ -23,7 +23,6 @@ void ToplevelManager::ext_foreign_toplevel_list_v1_toplevel(
   QObject::connect(_handle, &ToplevelHandle::atomicUpdate, this,
                    &ToplevelManager::onToplevelAtomicUpdate);
 
-  _handle->init(handle);
   m_stagingToplevels.append(_handle);
 }
 

@@ -44,7 +44,7 @@ public:
       m_interface = std::make_unique<T>();
       emit dataAttached();
     }
-    T *cast = qobject_cast<T *>(m_interface.get());
+    T *cast = qobject_cast<T *>(m_interface->toQObject());
     if (!cast) return nullptr;
     return cast;
   }

@@ -27,6 +27,7 @@ ScreenObjectRepeater {
     LayerWindow.layer: WlrLayer.Top
     LayerWindow.anchors: LayerAnchor.Top | LayerAnchor.Left | LayerAnchor.Right | LayerAnchor.Bottom
     LayerWindow.screen: modelData.screen
+    LayerWindow.keyboardInteractivity: KeyboardInteractivity.None
 
     WindowMask.mask: PanelMask {
       x: 0

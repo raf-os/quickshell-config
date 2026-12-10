@@ -14,7 +14,19 @@ gen_wayland_protocol(
   wlp-hyprland-toplevel-mapping
   hyprland-toplevel-mapping-v1
   "${CMAKE_CURRENT_SOURCE_DIR}"
+  DEPENDENCIES wlp-wlr-foreign-toplevel wlp-ext-foreign-toplevel
 )
+
+# gen_wayland_protocol(
+#   wlp-wlr-foreign-toplevel
+#   wlr-foreign-toplevel-management-unstable-v1
+#   "${CMAKE_CURRENT_SOURCE_DIR}"
+# )
+
+# target_link_libraries(
+#   wlp-hyprland-toplevel-mapping
+#   PUBLIC wlp-wlr-foreign-toplevel
+# )
 
 target_link_libraries(
   ns_wl_hyprland_toplevel_mapping
@@ -22,6 +34,7 @@ target_link_libraries(
     Qt6::Core
     Qt6::WaylandClient
     Qt6::WaylandClientPrivate
-    ns_wl_wlr_toplevel_management
-  PUBLIC wlp-hyprland-toplevel-mapping ns_wl_toplevels
+    wlp-wlr-foreign-toplevel
+    wlp-ext-foreign-toplevel
+  PUBLIC wlp-hyprland-toplevel-mapping
 )

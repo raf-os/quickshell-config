@@ -1,7 +1,9 @@
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 
 add_subdirectory(src/DBusImageProvider)
-add_subdirectory(src/MyShellPlugin)
+# add_subdirectory(src/MyShellPlugin)
+add_subdirectory(src/MyShellPlugin/include)
+add_subdirectory(src/MyShellPlugin/wallpaper)
 add_subdirectory(src/IconProvider)
 add_subdirectory(src/DesktopEntries)
 add_subdirectory(src/wayland)

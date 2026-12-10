@@ -16,6 +16,7 @@ public:
   explicit HyprToplevelWindowMapping(
       ::hyprland_toplevel_window_mapping_handle_v1 *handle, void *data,
       success_callback_t on_success_callback, fail_callback_t on_fail_callback);
+  ~HyprToplevelWindowMapping() override = default;
   Q_DISABLE_COPY_MOVE(HyprToplevelWindowMapping)
 
   void hyprland_toplevel_window_mapping_handle_v1_window_address(

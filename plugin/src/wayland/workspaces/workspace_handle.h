@@ -26,25 +26,18 @@ class NS_WAYLAND_WORKSPACES_EXPORT WorkspaceHandle
       public QtWayland::ext_workspace_handle_v1 {
   Q_OBJECT
 
-  Q_PROPERTY(QString id READ default NOTIFY idChanged BINDABLE bindableId)
-  Q_PROPERTY(QString name READ default NOTIFY nameChanged BINDABLE bindableName)
-  Q_PROPERTY(ns::WorkspaceState::Flags state READ default NOTIFY stateChanged
-                 BINDABLE bindableState)
-  Q_PROPERTY(ns::WorkspaceCapabilities::Flags capabilities READ default NOTIFY
-                 capabilitiesChanged BINDABLE bindableCapabilities)
-
 public:
   explicit WorkspaceHandle(CompositorData *compositorData);
   ~WorkspaceHandle() override;
 
-  [[nodiscard]] QBindable<QString>               bindableId() const;
-  [[nodiscard]] QBindable<QString>               bindableName() const;
-  [[nodiscard]] QBindable<WorkspaceState::Flags> bindableState() const;
-  [[nodiscard]] QBindable<WorkspaceCapabilities::Flags>
-  bindableCapabilities() const;
+  [[nodiscard]] CompositorSupport compositorId() const;
+  void                            requestActive();
 
-  Q_INVOKABLE CompositorSupport compositorId() const;
-  Q_INVOKABLE void              requestActive();
+  [[nodiscard]] QString                      id() const;
+  [[nodiscard]] QString                      name() const;
+  [[nodiscard]] WorkspaceState::Flags        state() const;
+  [[nodiscard]] WorkspaceCapabilities::Flags capabilities() const;
+  [[nodiscard]] QList<uint32_t>              coordinates() const;
 
   void ext_workspace_handle_v1_id(const QString &id) override;
   void ext_workspace_handle_v1_name(const QString &name) override;
@@ -56,6 +49,10 @@ public:
   [[nodiscard]] bool              hasData() const;
   [[nodiscard]] QObject          *data();
   [[nodiscard]] ICompositorSpecs *compositorSpecs() const;
+
+  [[nodiscard]] QList<::wl_output *> outputs() const;
+  void                               clearOutputs();
+  void                               appendOutput(::wl_output *output);
 
   template <typename T>
     requires std::is_base_of_v<IWorkspaceData, T>
@@ -70,13 +67,10 @@ public:
   }
 
 signals:
+  void outputsChanged(); // manually emitted
   void activateRequested();
   void attachedData();
   void destroying();
-  void idChanged();
-  void nameChanged();
-  void stateChanged();
-  void capabilitiesChanged();
 
 private:
   CompositorData *m_compositorData;
@@ -84,14 +78,10 @@ private:
   std::unique_ptr<QObject> m_data = nullptr;
   QList<::wl_output *>     m_outputs;
 
-  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, QString, b_id,
-                             &WorkspaceHandle::idChanged)
-  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, QString, b_name,
-                             &WorkspaceHandle::nameChanged)
-  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, WorkspaceState::Flags, b_state,
-                             &WorkspaceHandle::stateChanged)
-  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceHandle, WorkspaceCapabilities::Flags,
-                             b_capabilities,
-                             &WorkspaceHandle::capabilitiesChanged)
+  QString                      m_id;
+  QString                      m_name;
+  WorkspaceState::Flags        m_state        = WorkspaceState::None;
+  WorkspaceCapabilities::Flags m_capabilities = WorkspaceCapabilities::None;
+  QList<uint32_t>              m_coordinates;
 };
 } // namespace ns::wayland::workspaces

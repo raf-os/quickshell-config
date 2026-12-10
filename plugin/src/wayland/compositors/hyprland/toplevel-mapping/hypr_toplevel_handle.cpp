@@ -6,7 +6,7 @@ HyprToplevelWindowMapping::HyprToplevelWindowMapping(
     success_callback_t on_success_callback, fail_callback_t on_fail_callback)
     : success_callback(on_success_callback), fail_callback(on_fail_callback),
       m_data(data) {
-  init(handle);
+  if (!isInitialized()) init(handle);
 }
 
 void HyprToplevelWindowMapping::

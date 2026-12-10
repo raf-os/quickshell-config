@@ -21,13 +21,8 @@ void WorkspaceManager::startup() {
   }
 }
 
-QMap<QString, WorkspaceHandle *> WorkspaceManager::workspaces() const {
+QList<WorkspaceHandle *> WorkspaceManager::workspaces() const {
   return m_readyWorkspaces;
-}
-
-WorkspaceManager::output_workspace_map_t
-WorkspaceManager::workspaceOutputMap() const {
-  return m_workspaceMap;
 }
 
 QList<WorkspaceGroup *> WorkspaceManager::groups() const { return m_groups; }
@@ -68,36 +63,28 @@ void WorkspaceManager::ext_workspace_manager_v1_workspace_group(
 void WorkspaceManager::ext_workspace_manager_v1_done() {
   if (m_stagingWorkspaces.size() > 0) {
     for (auto wp : m_stagingWorkspaces) {
-      m_readyWorkspaces.insert(wp->bindableId().value(), wp);
+      m_readyWorkspaces.append(wp);
     }
     emit workspacesAdded(m_stagingWorkspaces);
     m_stagingWorkspaces.clear();
   }
 
-  output_workspace_map_t temp;
+  for (auto &workspace : m_readyWorkspaces) {
+    workspace->clearOutputs();
 
-  for (auto group : m_groups) {
-    for (const auto &output : group->outputs()) {
-      auto it = temp.find(output);
-      if (it == temp.end()) {
-        temp.insert(output, {});
-        it = temp.find(output);
-      }
-
-      for (const auto &wp : group->workspaces()) {
-        auto matchIt = std::ranges::find_if(
-            m_stagingWorkspaces,
-            [&wp](WorkspaceHandle *h) { return h->object() == wp; });
-        if (matchIt == m_stagingWorkspaces.end() || it->contains(*matchIt))
-          continue;
-        it->append(*matchIt);
+    for (auto &group : m_groups) {
+      if (group->workspaces().contains(workspace->object())) {
+        for (auto &output : group->outputs()) {
+          if (!workspace->outputs().contains(output)) {
+            workspace->appendOutput(output);
+          }
+        }
       }
     }
+
+    // Emitted before the final atomic update to avoid race conditions
+    emit workspace->outputsChanged();
   }
-
-  if (temp == m_workspaceMap) return;
-
-  m_workspaceMap = std::move(temp);
   emit atomicUpdate();
 }
 
@@ -112,13 +99,10 @@ void WorkspaceManager::ext_workspace_manager_v1_finished() {
   }
   m_stagingWorkspaces.clear();
 
-  for (auto it = m_readyWorkspaces.begin(); it != m_readyWorkspaces.end(); it++)
-  {
-    it.value()->deleteLater();
+  for (auto workspace : m_readyWorkspaces) {
+    workspace->deleteLater();
   }
   m_readyWorkspaces.clear();
-
-  m_workspaceMap.clear();
 
   emit workspacesCleared();
 }
@@ -132,10 +116,7 @@ void WorkspaceManager::onWorkspaceDestroyed() {
 
   if (workspace) {
     m_stagingWorkspaces.removeOne(workspace);
-    m_readyWorkspaces.remove(workspace->bindableId().value());
-    for (auto [o, list] : m_workspaceMap.asKeyValueRange()) {
-      list.removeOne(workspace);
-    }
+    m_readyWorkspaces.removeOne(workspace);
     emit workspaceRemoved(workspace);
   }
 }

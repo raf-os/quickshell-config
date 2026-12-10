@@ -26,7 +26,7 @@ qt_add_qml_module(
 
 target_link_libraries(
   nightshell_wallpaper
-  PRIVATE Qt::Core Qt::Gui Qt::Qml myshell_utils
+  PRIVATE Qt::Core Qt::Gui Qt::Qml nightshell_utils
   PUBLIC nightshell_includes
 )
 

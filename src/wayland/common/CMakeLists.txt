@@ -5,7 +5,7 @@ qt6_add_library(ns_wayland_common STATIC)
 target_sources(
   ns_wayland_common
   PRIVATE compositor_support.cpp workspace_enums.cpp
-  PUBLIC iscreen_data.h iworkspace_data.h
+  PUBLIC iscreen_data.h iworkspace_data.h itoplevel_interface.h
 )
 
 configure_file(

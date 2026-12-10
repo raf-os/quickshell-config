@@ -17,7 +17,9 @@ class HyprToplevelMappingManager;
 
 class HyprToplevel : public QObject, public IToplevelInterface {
   Q_OBJECT
-  Q_INTERFACES(IToplevelInterface)
+  Q_INTERFACES(ns::IToplevelInterface)
+
+  Q_MOC_INCLUDE("toplevel_handle.h")
 
   Q_PROPERTY(bool isValid READ isValid NOTIFY isValidChanged)
   Q_PROPERTY(bool fullscreen READ fullscreen NOTIFY fullscreenChanged)
@@ -26,7 +28,6 @@ class HyprToplevel : public QObject, public IToplevelInterface {
 
 public:
   ~HyprToplevel() override = default;
-  Q_DISABLE_COPY_MOVE(HyprToplevel)
 
   QObject *toQObject() override;
   void     activate() override;

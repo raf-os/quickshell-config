@@ -14,6 +14,8 @@ class ToplevelInstance : public QObject {
   QML_ELEMENT
   QML_UNCREATABLE("")
 
+  Q_MOC_INCLUDE("toplevel_handle.h")
+
   Q_PROPERTY(QString identifier READ identifier CONSTANT)
   Q_PROPERTY(bool hasInterface READ default NOTIFY hasInterfaceChanged BINDABLE
                  bindableHasInterface)
@@ -29,6 +31,7 @@ public:
 
   [[nodiscard]] handle_t *waylandHandle();
 
+  [[nodiscard]] QString            identifier() const;
   [[nodiscard]] QBindable<QString> bindableTitle() const;
   [[nodiscard]] QBindable<QString> bindableAppId() const;
   [[nodiscard]] QBindable<bool>    bindableHasInterface();
@@ -45,6 +48,7 @@ signals:
 
 private:
   handle_t *m_handle;
+  QString   m_identifier;
 
   Q_OBJECT_BINDABLE_PROPERTY(ToplevelInstance, QString, b_title,
                              &ToplevelInstance::titleChanged)

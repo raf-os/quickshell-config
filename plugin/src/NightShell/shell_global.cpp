@@ -30,6 +30,14 @@ ShellGlobal::ShellGlobal(const ShellGlobalDependencies &dependencies,
                    &ShellGlobal::onScreenAdded);
   QObject::connect(app, &QGuiApplication::screenRemoved, this,
                    &ShellGlobal::onScreenRemoved);
+
+  if (m_workspaceManager) {
+    m_workspaces = new GlobalWorkspaceModel(m_workspaceManager, this);
+    m_workspaces->screensChanged(screens());
+
+    QObject::connect(this, &ShellGlobal::screensChanged, m_workspaces,
+                     [this] { m_workspaces->screensChanged(this->screens()); });
+  }
 }
 
 ShellGlobal::~ShellGlobal() { s_instance = nullptr; }
@@ -42,13 +50,11 @@ QList<ScreenInfo *> ShellGlobal::screens() const {
 
 ns::wayland::CompositorData *ShellGlobal::compositor() { return m_compositor; }
 
-[[nodiscard]] ns::wayland::CompositorSupport ShellGlobal::compositorId() const {
+ns::wayland::CompositorSupport ShellGlobal::compositorId() const {
   return m_compositor->current();
 }
 
-bool ShellGlobal::hasWorkspaceIntrospection() const {
-  return m_compositor->features().workspaceIntrospection;
-}
+GlobalWorkspaceModel *ShellGlobal::globalWorkspaces() { return m_workspaces; }
 
 ns::wayland::workspaces::WorkspaceManager *ShellGlobal::workspaceManager() {
   if (!m_workspaceManager) {

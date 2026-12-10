@@ -44,7 +44,7 @@ target_link_libraries(
     ns_shell_rootplugin
     nightshell_utils
     nightshell_wayland
-    nightshell_wayland_common
+    ns_wayland_common
     nightshell_wayland_workspaces
     ns_wl_toplevels
     ns_wl_hyprland

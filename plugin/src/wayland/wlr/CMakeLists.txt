@@ -30,7 +30,7 @@ qt6_add_qml_module(
 # )
 
 gen_wayland_protocol(
-  wlp-foreign-toplevel
+  wlp-wlr-foreign-toplevel
   wlr-foreign-toplevel-management-unstable-v1
   "${CMAKE_CURRENT_SOURCE_DIR}"
 )
@@ -48,7 +48,7 @@ target_link_libraries(
     Qt6::Quick
     Qt6::WaylandClient
     Qt6::WaylandClientPrivate
-  PUBLIC wlp-foreign-toplevel nightshell_wayland_toplevels
+  PUBLIC wlp-wlr-foreign-toplevel nightshell_wayland_toplevels
 )
 
 install_qml_module(nightshell_wayland_wlr)

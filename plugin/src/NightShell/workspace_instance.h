@@ -16,6 +16,8 @@ class WorkspaceInstance : public QObject {
   QML_NAMED_ELEMENT(Workspace)
   QML_UNCREATABLE("")
 
+  Q_MOC_INCLUDE("workspace_handle.h")
+
   Q_PROPERTY(QString id READ id NOTIFY idChanged)
   Q_PROPERTY(QString name READ name NOTIFY nameChanged)
   Q_PROPERTY(bool isActive READ isActive NOTIFY isActiveChanged)
@@ -28,6 +30,8 @@ public:
 
   explicit WorkspaceInstance(handle_t *handle, QObject *parent = nullptr);
 
+  Q_INVOKABLE void activate();
+
   [[nodiscard]] QString id() const;
   [[nodiscard]] QString name() const;
   [[nodiscard]] bool    isActive() const;
@@ -38,7 +42,8 @@ public:
   [[nodiscard]] handle_t *workspaceHandle();
 
   QList<ScreenInfo *> screens() const;
-  void                setScreens(const QList<ScreenInfo *> &screens);
+  void                appendScreen(ScreenInfo *screen);
+  void                clearScreens();
 
 public slots:
   void atomicUpdate();
@@ -50,6 +55,7 @@ signals:
   void isUrgentChanged();
   void hiddenChanged();
   void canActivateChanged();
+  void screensChanged();
 
 private:
   handle_t           *m_handle = nullptr;

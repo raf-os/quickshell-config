@@ -66,7 +66,7 @@ target_link_libraries(
     PkgConfig::dmabuf-deps
     wlp-linux-dmabuf
     Vulkan::Headers
-    myshell_interfaces
+  # myshell_interfaces
 )
 
 add_subdirectory(wlr)

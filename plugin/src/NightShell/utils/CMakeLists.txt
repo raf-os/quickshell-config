@@ -10,6 +10,7 @@ target_sources(
   nightshell_utils
   PRIVATE
     absolutetransform.cpp
+    objectmodel.cpp
     focusgrabber.cpp
     paths.cpp
     sysinfo.cpp

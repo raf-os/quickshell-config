@@ -124,8 +124,8 @@ int main(int argc, char *argv[]) {
   engine.setExternalSingletonInstance("ns.plugins.Wayland.Hyprland", "Hyprland",
                                       &hyprland);
 
-  engine.setExternalSingletonInstance("ns.plugins.Services", "Gamemode",
-                                      &gamemodeService);
+  // engine.setExternalSingletonInstance("ns.plugins.Services", "Gamemode",
+  //                                     &gamemodeService);
 
   engine.loadFromModule("ns", "Main");
 

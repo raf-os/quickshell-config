@@ -43,5 +43,5 @@ target_link_libraries(
     ns_core
     ns_services
     ns_wl_hyprland_toplevel_mapping
-  PUBLIC nightshell_wayland_common
+  PUBLIC ns_wayland_common
 )

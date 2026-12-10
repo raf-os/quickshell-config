@@ -26,6 +26,25 @@ else()
 endif()
 
 function(gen_wayland_protocol target name dir)
+  set(options)
+  set(oneValueArgs)
+  set(multiValueArgs DEPENDENCIES)
+
+  cmake_parse_arguments(
+    ARG
+    "${options}"
+    "${oneValueArgs}"
+    "${multiValueArgs}"
+    ${ARGN}
+  )
+
+  if(ARG_UNPARSED_ARGUMENTS)
+    message(
+      FATAL_ERROR
+      "Unexpected arguments to gen_wayland_protocol: ${ARG_UNPARSED_ARGUMENTS}"
+    )
+  endif()
+
   if(NOT TARGET ${target})
     set(PROTO_BUILD_PATH ${CMAKE_BINARY_DIR}/wayland-protocols/${name})
     file(MAKE_DIRECTORY ${PROTO_BUILD_PATH})
@@ -73,7 +92,7 @@ function(gen_wayland_protocol target name dir)
       )
       target_link_libraries(
         wl-proto-${name}-wl
-        PRIVATE PkgConfig::WAYLAND_CLIENT
+        PRIVATE PkgConfig::WAYLAND_CLIENT ${ARG_DEPENDENCIES}
       )
     endif()
 

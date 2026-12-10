@@ -6,7 +6,6 @@
 
 #include "hypr_toplevel_handle.h"
 #include "qwayland-hyprland-toplevel-mapping-v1.h"
-#include "wayland-ext-foreign-toplevel-list-v1-client-protocol.h"
 
 namespace ns::wayland::hyprland {
 class HyprToplevelMappingManager

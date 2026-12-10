@@ -11,6 +11,7 @@ ToplevelInstance::ToplevelInstance(ToplevelInstance::handle_t *handle,
   QObject::connect(handle, &handle_t::atomicUpdate, this,
                    &ToplevelInstance::onAtomicUpdate);
 
+  m_identifier   = m_handle->identifier();
   b_hasInterface = m_handle->hasData(); // NOLINT
   if (!b_hasInterface.value()) {
     QObject::connect(
@@ -22,6 +23,8 @@ ToplevelInstance::ToplevelInstance(ToplevelInstance::handle_t *handle,
 ToplevelInstance::handle_t *ToplevelInstance::waylandHandle() {
   return m_handle;
 }
+
+QString ToplevelInstance::identifier() const { return m_identifier; }
 
 QBindable<QString> ToplevelInstance::bindableTitle() const { return &b_title; }
 

@@ -32,16 +32,16 @@ AUTO_MEYERS_SINGLETON_QML_IMPL(WallpaperManager)
 
 WallpaperManager::WallpaperManager(QObject *parent) : QObject(parent) {
   m_switchTimer.setSingleShot(true);
-  QObject::connect(
-      &m_switchTimer, &QTimer::timeout, this, &WallpaperManager::moveForward);
+  QObject::connect(&m_switchTimer, &QTimer::timeout, this,
+                   &WallpaperManager::moveForward);
 
   m_fileDebounceTimer.setSingleShot(true);
   m_fileDebounceTimer.setInterval(300);
   QObject::connect(&m_fileDebounceTimer, &QTimer::timeout, this,
-      &WallpaperManager::parseConfig);
+                   &WallpaperManager::parseConfig);
 
   QString cfgPath =
-      myqmlplugin::utils::Paths::instance()->config() + "/wallpapers.json";
+      utils::Paths::instance()->bindableConfig().value() + "/wallpapers.json";
 
   if (QFileInfo(cfgPath).exists()) {
     m_configPath = cfgPath;
@@ -50,14 +50,14 @@ WallpaperManager::WallpaperManager(QObject *parent) : QObject(parent) {
   }
 
   QObject::connect(&m_fileWatcher, &QFileSystemWatcher::fileChanged, this,
-      [this]() { this->m_fileDebounceTimer.start(); });
+                   [this]() { this->m_fileDebounceTimer.start(); });
 }
 
 WallpaperMeta *WallpaperManager::current() {
   if (m_currentIndex < 0 || m_currentIndex > m_instances.length())
     return nullptr;
 
-  return m_instances[m_currentIndex];
+  return m_instances.at(m_currentIndex);
 }
 
 WallpaperMeta *WallpaperManager::moveForward() {
@@ -74,7 +74,7 @@ WallpaperMeta *WallpaperManager::moveForward() {
   }
 
   m_currentIndex = (m_currentIndex + 1) % m_instances.length();
-  next           = m_instances[m_currentIndex];
+  next           = m_instances.at(m_currentIndex);
 
   if (next != cur) {
     emit currentChanged();
@@ -140,7 +140,7 @@ void WallpaperManager::parseConfig() {
         parseBuffer.append({path, fillMode, interval});
       }
 
-      for (auto item : parseBuffer) {
+      for (auto &item : parseBuffer) {
         if (!QFileInfo(item.path).exists()) continue;
 
         auto wpp = new WallpaperMeta(item.path, this);
@@ -182,10 +182,10 @@ void WallpaperManager::setupTimer() {
   m_switchTimer.start();
 }
 
-void WallpaperManager::forceSingleWallpaper(
-    const QString &path, const QString &fillMode) {
+void WallpaperManager::forceSingleWallpaper(const QString &path,
+                                            const QString &fillMode) {
   if (m_instances.length() == 1) {
-    auto existingInstance = m_instances[0];
+    auto existingInstance = m_instances.at(0);
     if (existingInstance->path() == path) {
       existingInstance->setFillMode(fillMode);
       saveConfigToFile();

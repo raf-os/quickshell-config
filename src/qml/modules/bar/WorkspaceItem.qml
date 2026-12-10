@@ -13,13 +13,11 @@ SMouseArea {
   required property int size
   required property Workspace modelData
 
-  readonly property bool isActive: (modelData.state & WorkspaceState.Active) === WorkspaceState.Active
-  readonly property bool isUrgent: (modelData.state & WorkspaceState.Urgent) === WorkspaceState.Urgent
-  readonly property bool isHidden: (modelData.state & WorkspaceState.Hidden) === WorkspaceState.Hidden
+  readonly property bool isActive: modelData.isActive
+  readonly property bool isUrgent: modelData.isUrgent
+  readonly property bool isHidden: modelData.hidden
 
-  readonly property bool canActivate: (modelData.capabilities & WorkspaceCapabilities.Activate) === WorkspaceCapabilities.Activate
-
-  enabled: canActivate
+  enabled: modelData.canActivate
   visible: !isHidden
   hoverEnabled: true
 
@@ -29,7 +27,7 @@ SMouseArea {
   implicitHeight: size
 
   onClicked: {
-    root.modelData.requestActive();
+    root.modelData.activate();
   }
 
   RectangularShadow {
@@ -65,7 +63,7 @@ SMouseArea {
       },
       State {
         name: "hover"
-        when: root.containsMouse && root.canActivate
+        when: root.containsMouse && root.enabled
         PropertyChanges {
           bgRect.color: Colors.primaryMuted
           bgRect.borderColor: Colors.primary

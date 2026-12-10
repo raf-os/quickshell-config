@@ -75,7 +75,7 @@ target_link_libraries(
     nightshell_dbusmenu
     nightshell_icon_provider_plugin
     nightshell_includes
-    myshell_utils
+    nightshell_utils
 )
 
 install_qml_module(nightshell_systemtray)

@@ -1,5 +1,7 @@
 #include "workspace_handle.h"
 
+#include <span>
+
 #include "ns_wayland_workspaces_debug.h"
 
 namespace ns::wayland::workspaces {
@@ -8,25 +10,12 @@ WorkspaceHandle::WorkspaceHandle(CompositorData *compositorData)
 
 WorkspaceHandle::~WorkspaceHandle() = default;
 
-QBindable<QString> WorkspaceHandle::bindableId() const { return &b_id; }
-
-QBindable<QString> WorkspaceHandle::bindableName() const { return &b_name; }
-
-QBindable<WorkspaceState::Flags> WorkspaceHandle::bindableState() const {
-  return &b_state;
-}
-
-QBindable<WorkspaceCapabilities::Flags>
-WorkspaceHandle::bindableCapabilities() const {
-  return &b_capabilities;
-}
-
 CompositorSupport WorkspaceHandle::compositorId() const {
   return m_compositorData->current();
 }
 
 void WorkspaceHandle::requestActive() {
-  if ((b_capabilities.value() & WorkspaceCapabilities::Activate) !=
+  if ((m_capabilities & WorkspaceCapabilities::Activate) !=
       WorkspaceCapabilities::Activate)
   {
     qCWarning(NS_LOG_WAYLAND_WORKSPACES)
@@ -37,24 +26,48 @@ void WorkspaceHandle::requestActive() {
   emit activateRequested();
 }
 
+QString WorkspaceHandle::id() const { return m_id; }
+
+QString WorkspaceHandle::name() const { return m_name; }
+
+WorkspaceState::Flags WorkspaceHandle::state() const { return m_state; }
+
+WorkspaceCapabilities::Flags WorkspaceHandle::capabilities() const {
+  return m_capabilities;
+}
+
+QList<uint32_t> WorkspaceHandle::coordinates() const { return m_coordinates; }
+
 void WorkspaceHandle::ext_workspace_handle_v1_id(const QString &id) {
-  b_id = id;
+  m_id = id;
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_name(const QString &name) {
-  b_name = name;
+  m_name = name;
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_coordinates(
-    wl_array *coordinates) {}
+    wl_array *coordinates) {
+  m_coordinates.clear();
+  if (coordinates->size == 0) return;
+
+  size_t item_n = coordinates->size / sizeof(uint32_t);
+
+  std::span<const uint32_t> view{
+      static_cast<const uint32_t *>(coordinates->data), item_n};
+
+  for (auto coord : view) {
+    m_coordinates.append(coord);
+  }
+}
 
 void WorkspaceHandle::ext_workspace_handle_v1_state(uint32_t state) {
-  b_state = static_cast<WorkspaceState::Flag>(state);
+  m_state = static_cast<WorkspaceState::Flag>(state);
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_capabilities(
     uint32_t capabilities) {
-  b_capabilities = static_cast<WorkspaceCapabilities::Flag>(capabilities);
+  m_capabilities = static_cast<WorkspaceCapabilities::Flag>(capabilities);
 }
 
 void WorkspaceHandle::ext_workspace_handle_v1_removed() {
@@ -69,6 +82,14 @@ QObject *WorkspaceHandle::data() { return m_data.get(); }
 
 ICompositorSpecs *WorkspaceHandle::compositorSpecs() const {
   return m_compositorData->specs();
+}
+
+QList<::wl_output *> WorkspaceHandle::outputs() const { return m_outputs; }
+
+void WorkspaceHandle::clearOutputs() { m_outputs.clear(); }
+
+void WorkspaceHandle::appendOutput(::wl_output *output) {
+  m_outputs.append(output);
 }
 
 } // namespace ns::wayland::workspaces

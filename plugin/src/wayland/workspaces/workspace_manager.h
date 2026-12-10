@@ -23,14 +23,11 @@ public:
   explicit WorkspaceManager(CompositorData *compositorData,
                             QObject        *parent = nullptr);
 
-  using output_workspace_map_t = QMap<::wl_output *, QList<WorkspaceHandle *>>;
-
   void startup();
 
-  [[nodiscard]] QMap<QString, WorkspaceHandle *> workspaces() const;
-  [[nodiscard]] output_workspace_map_t           workspaceOutputMap() const;
-  [[nodiscard]] QList<WorkspaceGroup *>          groups() const;
-  [[nodiscard]] qsizetype                        workspaceCount() const;
+  [[nodiscard]] QList<WorkspaceHandle *> workspaces() const;
+  [[nodiscard]] QList<WorkspaceGroup *>  groups() const;
+  [[nodiscard]] qsizetype                workspaceCount() const;
 
   void ext_workspace_manager_v1_workspace(
       ::ext_workspace_handle_v1 *handle) override;
@@ -54,10 +51,9 @@ private slots:
 private:
   CompositorData *m_compositorData;
 
-  output_workspace_map_t   m_workspaceMap;
   QList<WorkspaceGroup *>  m_groups;
   QList<WorkspaceHandle *> m_stagingWorkspaces;
   // Workspaces indexed by their IDs
-  QMap<QString, WorkspaceHandle *> m_readyWorkspaces;
+  QList<WorkspaceHandle *> m_readyWorkspaces;
 };
 } // namespace ns::wayland::workspaces
