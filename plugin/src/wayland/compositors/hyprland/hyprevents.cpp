@@ -184,6 +184,13 @@ void HyprEvents::dispatchEvent(QByteArrayView event, QByteArrayView data) {
     auto wpAddr = args.at(1).toByteArray();
 
     emit windowOpened(winAddr, wpAddr);
+  } else if (event == "closewindow") {
+    bool ok      = false;
+    bool winAddr = data.toULongLong(&ok, 16);
+
+    if (!ok) return;
+
+    emit windowClosed(winAddr);
   }
 }
 } // namespace ns::wayland::hyprland

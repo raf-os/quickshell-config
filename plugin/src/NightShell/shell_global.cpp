@@ -38,6 +38,11 @@ ShellGlobal::ShellGlobal(const ShellGlobalDependencies &dependencies,
     QObject::connect(this, &ShellGlobal::screensChanged, m_workspaces,
                      [this] { m_workspaces->screensChanged(this->screens()); });
   }
+
+  if (m_toplevelManager) {
+    m_toplevels =
+        new GlobalToplevelModel(m_toplevelManager, m_compositor, this);
+  }
 }
 
 ShellGlobal::~ShellGlobal() { s_instance = nullptr; }
@@ -55,6 +60,8 @@ ns::wayland::CompositorSupport ShellGlobal::compositorId() const {
 }
 
 GlobalWorkspaceModel *ShellGlobal::globalWorkspaces() { return m_workspaces; }
+
+GlobalToplevelModel *ShellGlobal::globalToplevels() { return m_toplevels; }
 
 ns::wayland::workspaces::WorkspaceManager *ShellGlobal::workspaceManager() {
   if (!m_workspaceManager) {

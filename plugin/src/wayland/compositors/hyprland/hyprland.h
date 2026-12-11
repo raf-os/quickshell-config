@@ -16,6 +16,8 @@
 #include "hypr_configs.h"
 #include "hyprctl.h"
 #include "hyprevents.h"
+#include "toplevel_instance.h"
+#include "workspace_instance.h"
 
 // Forward declaring all dependency injections
 namespace ns {
@@ -96,13 +98,13 @@ signals:
   void keyboardSwitchOnCooldownChanged();
 
 private slots:
-  void onWorkspacesAdded(
-      const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces);
-  void onWorkspaceRemoved(ns::wayland::workspaces::WorkspaceHandle *workspace);
+  void onWorkspaceAdded(WorkspaceInstance *instance);
+  void onWorkspaceRemoved(WorkspaceInstance *instance);
+  void onWorkspaceRenamed();
   void onWorkspacesCleared();
 
-  void onToplevelAdded(ns::wayland::toplevels::ToplevelHandle *toplevel);
-  void onToplevelRemoved(ns::wayland::toplevels::ToplevelHandle *toplevel);
+  void onToplevelAdded(qsizetype idx);
+  void onToplevelRemoved(qsizetype idx);
   void onToplevelAddressed(quint64 address);
 
   void onGamemodeStateChanged();
@@ -110,6 +112,9 @@ private slots:
   void queryClients();
   void queryMonitors();
   void queryWorkspaces();
+
+  void onOpenWindowEvent(quint64 address, const QByteArray &workspace);
+  void onCloseWindowEvent(quint64 address);
 
 private:
   using pending_bitset_t =
@@ -123,10 +128,14 @@ private:
 
   std::unique_ptr<HyprlandPrivate> d;
 
-  QString                                     m_socketPath;
-  QTimer                                      m_kbdCooldownTimer;
-  QHash<quint64, toplevels::ToplevelHandle *> m_addressMap;
-  QList<OpenWindowAssignment>                 m_pendingWindowAssignments;
+  QString                             m_socketPath;
+  QTimer                              m_kbdCooldownTimer;
+  QHash<quint64, ToplevelInstance *>  m_addressMap;
+  QHash<QString, WorkspaceInstance *> m_workspaceMap;
+
+  // Order of arrival of data is not guaranteed - assignments have to be
+  // buffered to avoid race conditions
+  QList<OpenWindowAssignment> m_pendingWindowAssignments;
 
   Hyprctl     *m_hyprctl     = nullptr;
   HyprEvents  *m_events      = nullptr;

@@ -32,6 +32,7 @@ signals:
   void keyboardLayoutChanged(QString keyboardName, QString layoutName);
   void activeWindowChanged(quint64 address);
   void windowOpened(quint64 address, QByteArray workspaceAddress);
+  void windowClosed(quint64 address);
   void workspaceCreated();
   void workspaceDestroyed(QByteArray workspaceAddress);
   void workspaceMoved(QByteArray workspaceAddress, QString monitorName);

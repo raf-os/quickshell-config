@@ -1,8 +1,12 @@
 #pragma once
 
+#include <memory>
+
 #include <QObject>
 #include <QProperty>
 #include <QtQmlIntegration>
+
+#include "itoplevel_interface.h"
 
 namespace ns::wayland::toplevels {
 class ToplevelHandle;
@@ -17,8 +21,7 @@ class ToplevelInstance : public QObject {
   Q_MOC_INCLUDE("toplevel_handle.h")
 
   Q_PROPERTY(QString identifier READ identifier CONSTANT)
-  Q_PROPERTY(bool hasInterface READ default NOTIFY hasInterfaceChanged BINDABLE
-                 bindableHasInterface)
+  Q_PROPERTY(bool hasInterface READ hasData NOTIFY dataAttached)
   Q_PROPERTY(
       QString title READ default NOTIFY titleChanged BINDABLE bindableTitle)
   Q_PROPERTY(
@@ -34,27 +37,40 @@ public:
   [[nodiscard]] QString            identifier() const;
   [[nodiscard]] QBindable<QString> bindableTitle() const;
   [[nodiscard]] QBindable<QString> bindableAppId() const;
-  [[nodiscard]] QBindable<bool>    bindableHasInterface();
 
   Q_INVOKABLE void activate();
+
+  [[nodiscard]] bool hasData() const;
+
+  template <typename T>
+    requires std::is_base_of_v<IToplevelInterface, T>
+  T *getData() {
+    if (!m_interface) {
+      m_interface = std::make_unique<T>();
+      emit dataAttached();
+    }
+    T *cast = qobject_cast<T *>(m_interface->toQObject());
+    if (!cast) return nullptr;
+    return cast;
+  }
 
 public slots:
   void onAtomicUpdate();
 
 signals:
+  void dataAttached();
   void titleChanged();
   void appIdChanged();
-  void hasInterfaceChanged();
+  void focused();
 
 private:
-  handle_t *m_handle;
-  QString   m_identifier;
+  handle_t                           *m_handle;
+  QString                             m_identifier;
+  std::unique_ptr<IToplevelInterface> m_interface = nullptr;
 
   Q_OBJECT_BINDABLE_PROPERTY(ToplevelInstance, QString, b_title,
                              &ToplevelInstance::titleChanged)
   Q_OBJECT_BINDABLE_PROPERTY(ToplevelInstance, QString, b_appId,
                              &ToplevelInstance::appIdChanged)
-  Q_OBJECT_BINDABLE_PROPERTY(ToplevelInstance, bool, b_hasInterface,
-                             &ToplevelInstance::hasInterfaceChanged)
 };
 } // namespace ns

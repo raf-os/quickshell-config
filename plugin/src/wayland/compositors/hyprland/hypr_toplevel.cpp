@@ -13,21 +13,20 @@ void HyprToplevel::activate() {
   }
 }
 
-toplevels::ToplevelHandle *HyprToplevel::parentHandle() { return m_toplevel; }
-
 quint64 HyprToplevel::address() const { return m_address; }
+
+ToplevelInstance *HyprToplevel::instance() { return m_instance; }
 
 void HyprToplevel::setInitialProperties(
     Hyprland *hyprSingleton, HyprToplevelMappingManager *toplevelManager,
-    toplevels::ToplevelHandle        *toplevel,
-    ::ext_foreign_toplevel_handle_v1 *handle) {
+    ToplevelInstance *instance) {
   m_hyprland = hyprSingleton;
   m_manager  = toplevelManager;
-  m_toplevel = toplevel;
-  m_handle   = handle;
+  m_instance = instance;
 
   if (toplevelManager) {
-    toplevelManager->tryMap(handle, this, &HyprToplevel::on_mapping_success,
+    toplevelManager->tryMap(instance->waylandHandle()->object(), this,
+                            &HyprToplevel::on_mapping_success,
                             &HyprToplevel::on_mapping_fail);
   }
 }

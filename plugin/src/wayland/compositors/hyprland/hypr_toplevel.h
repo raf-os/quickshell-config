@@ -1,10 +1,10 @@
 #pragma once
-
 #include <QObject>
 #include <QProperty>
 #include <QtTypes>
 
 #include "itoplevel_interface.h"
+#include "toplevel_instance.h"
 #include "wayland-ext-foreign-toplevel-list-v1-client-protocol.h"
 
 namespace ns::wayland::toplevels {
@@ -32,13 +32,13 @@ public:
   QObject *toQObject() override;
   void     activate() override;
 
-  [[nodiscard]] toplevels::ToplevelHandle *parentHandle();
-  [[nodiscard]] quint64                    address() const;
+  [[nodiscard]] quint64 address() const;
 
-  void setInitialProperties(Hyprland                         *hyprSingleton,
-                            HyprToplevelMappingManager       *toplevelManager,
-                            toplevels::ToplevelHandle        *toplevel,
-                            ::ext_foreign_toplevel_handle_v1 *handle);
+  ToplevelInstance *instance();
+
+  void setInitialProperties(Hyprland                   *hyprSingleton,
+                            HyprToplevelMappingManager *toplevelManager,
+                            ToplevelInstance           *instance);
 
   bool isValid() const;
 
@@ -58,11 +58,10 @@ signals:
   void workspaceAddressChanged();
 
 private:
-  quint64                           m_address  = 0;
-  Hyprland                         *m_hyprland = nullptr;
-  HyprToplevelMappingManager       *m_manager  = nullptr;
-  toplevels::ToplevelHandle        *m_toplevel = nullptr;
-  ::ext_foreign_toplevel_handle_v1 *m_handle   = nullptr;
+  quint64                     m_address  = 0;
+  Hyprland                   *m_hyprland = nullptr;
+  HyprToplevelMappingManager *m_manager  = nullptr;
+  ToplevelInstance           *m_instance = nullptr;
 
   Q_OBJECT_BINDABLE_PROPERTY(HyprToplevel, bool, b_isValid,
                              &HyprToplevel::isValidChanged)

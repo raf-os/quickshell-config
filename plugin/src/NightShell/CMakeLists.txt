@@ -13,7 +13,11 @@ add_subdirectory(interfaces)
 
 qt6_add_library(ns_core STATIC)
 
-target_include_directories(ns_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(
+  ns_core
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+  PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
+)
 
 target_sources(
   ns_core
@@ -27,6 +31,14 @@ target_sources(
     toplevel_model.cpp
     toplevel_instance.cpp
     windowmask.cpp
+)
+
+qt_declare_logging_category(
+  ns_core
+  IDENTIFIER "ns::NS_LOG_CORE"
+  HEADER "ns_core_debug.h"
+  CATEGORY_NAME "ns.core"
+  DEFAULT_SEVERITY Debug
 )
 
 qt6_add_qml_module(

@@ -24,6 +24,7 @@
 #include "ns_hyprland_debug.h"
 #include "screen_info.h"
 #include "toplevel_handle.h"
+#include "toplevel_manager.h"
 #include "workspace_handle.h"
 #include "workspace_manager.h"
 
@@ -37,7 +38,6 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
   d->workspaceManager    = dependencies.workspaceManager;
   d->shellGlobal         = dependencies.shellGlobal;
   d->gamemodeService     = dependencies.gamemodeService;
-  d->toplevelManager     = dependencies.toplevelManager;
   d->hyprToplevelManager = new HyprToplevelMappingManager(this);
 
   m_kbdCooldownTimer.setInterval(KEYBOARD_SWITCH_COOLDOWN);
@@ -80,13 +80,45 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
 
   QObject::connect(m_events, &HyprEvents::configReloaded, m_hyprConfigs,
                    &HyprConfigs::queryConfigs);
-
   QObject::connect(m_events, &HyprEvents::keyboardLayoutChanged, m_hyprConfigs,
                    &HyprConfigs::onActiveLayoutChanged);
+
+  QObject::connect(m_events, &HyprEvents::windowOpened, this,
+                   &Hyprland::onOpenWindowEvent);
+  QObject::connect(m_events, &HyprEvents::windowClosed, this,
+                   &Hyprland::onCloseWindowEvent);
 
   if (d->shellGlobal) {
     QObject::connect(d->shellGlobal, &ShellGlobal::screensChanged, this,
                      &Hyprland::queryMonitors);
+
+    auto workspaces = d->shellGlobal->globalWorkspaces();
+    if (workspaces) {
+      for (auto &workspace : workspaces->values()) {
+        onWorkspaceAdded(workspace);
+      }
+
+      QObject::connect(workspaces, &GlobalWorkspaceModel::workspaceAdded, this,
+                       &Hyprland::onWorkspaceAdded);
+      QObject::connect(workspaces, &GlobalWorkspaceModel::workspaceRemoved,
+                       this, &Hyprland::onWorkspaceRemoved);
+      QObject::connect(workspaces, &GlobalWorkspaceModel::modelReset, this,
+                       &Hyprland::onWorkspacesCleared);
+
+      queryWorkspaces();
+    }
+
+    if (d->hyprToplevelManager) {
+      for (auto i = 0; i < d->shellGlobal->globalToplevels()->size(); i++) {
+        onToplevelAdded(i);
+      }
+
+      QObject::connect(d->shellGlobal->globalToplevels(),
+                       &AbstractToplevelModel::toplevelAdded, this,
+                       &Hyprland::onToplevelAdded);
+
+      queryClients();
+    }
   }
 
   if (d->gamemodeService) {
@@ -94,36 +126,6 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
                      this, &Hyprland::onGamemodeStateChanged);
     QObject::connect(m_events, &HyprEvents::configReloaded, this,
                      &Hyprland::onGamemodeStateChanged);
-  }
-
-  if (d->workspaceManager) {
-    QObject::connect(d->workspaceManager,
-                     &workspaces::WorkspaceManager::workspacesAdded, this,
-                     &Hyprland::onWorkspacesAdded);
-    QObject::connect(d->workspaceManager,
-                     &workspaces::WorkspaceManager::workspaceRemoved, this,
-                     &Hyprland::onWorkspaceRemoved);
-    QObject::connect(d->workspaceManager,
-                     &workspaces::WorkspaceManager::workspacesCleared, this,
-                     &Hyprland::onWorkspacesCleared);
-
-    for (auto &workspace : d->workspaceManager->workspaces()) {
-      auto attached = workspace->getData<HyprWorkspaceData>();
-      if (!attached) {
-        qCFatal(NS_LOG_HYPRLAND)
-            << "Unable to attach hyprland-specific workspace data. Either "
-               "hyprland libraries were not installed correctly or a "
-               "non-hyprland compositor is running.";
-      }
-    }
-  }
-
-  if (d->hyprToplevelManager && d->toplevelManager) {
-    for (auto [id, toplevel] :
-         d->toplevelManager->toplevels().asKeyValueRange())
-    {
-      onToplevelAdded(toplevel);
-    }
   }
 }
 
@@ -201,28 +203,54 @@ void Hyprland::switchKeyboardLayout(const QString &cmd, const QString &device) {
   });
 }
 
-void Hyprland::onWorkspacesAdded(
-    const QList<ns::wayland::workspaces::WorkspaceHandle *> &workspaces) {
-  for (auto &workspace : workspaces) {
-    if (!workspace->hasData()) {
-      auto data = workspace->getData<HyprWorkspaceData>();
-      if (!data) {
-        qCFatal(NS_LOG_HYPRLAND)
-            << "Attempted attaching hyprland data to workspace, but hyprland "
-               "is not set up as the active compositor!";
-      }
+void Hyprland::onWorkspaceAdded(WorkspaceInstance *instance) {
+  if (!instance->workspaceHandle()->hasData()) {
+    auto data = instance->workspaceHandle()->getData<HyprWorkspaceData>();
+    if (!data) {
+      qCFatal(NS_LOG_HYPRLAND)
+          << "Attempted attaching hyprland data to workspace, but hyprland "
+             "is not set up as the active compositor!";
     }
   }
-  queryWorkspaces();
+
+  QObject::connect(instance, &WorkspaceInstance::nameChanged, this,
+                   &Hyprland::onWorkspaceRenamed);
+  m_workspaceMap.insert(instance->name(), instance);
 }
 
-void Hyprland::onWorkspaceRemoved(
-    ns::wayland::workspaces::WorkspaceHandle *workspace) {}
+void Hyprland::onWorkspaceRemoved(WorkspaceInstance *instance) {
+  m_workspaceMap.remove(instance->name());
 
-void Hyprland::onWorkspacesCleared() {}
+  auto it = std::ranges::find(m_pendingWindowAssignments, instance->name(),
+                              &OpenWindowAssignment::workspaceAddress);
+  if (it != m_pendingWindowAssignments.end()) {
+    m_pendingWindowAssignments.erase(it);
+  }
+}
 
-void Hyprland::onToplevelAdded(
-    ns::wayland::toplevels::ToplevelHandle *toplevel) {
+void Hyprland::onWorkspaceRenamed() {
+  auto instance = static_cast<WorkspaceInstance *>(sender());
+
+  // The old name is lost, so the old key must be looked up by value
+  // NOTE: Operation is more expensive than a regular lookup by key. Hopefully
+  // not a problem.
+  const auto key = m_workspaceMap.key(instance);
+
+  if (key.isEmpty()) {
+    qCWarning(NS_LOG_HYPRLAND)
+        << "Workspace has been renamed, yet it was not part of the lookup "
+           "table. Adding it to table.";
+  } else {
+    m_workspaceMap.remove(key);
+  }
+
+  m_workspaceMap.insert(instance->name(), instance);
+}
+
+void Hyprland::onWorkspacesCleared() { m_workspaceMap.clear(); }
+
+void Hyprland::onToplevelAdded(qsizetype idx) {
+  auto toplevel = d->shellGlobal->globalToplevels()->valueAt(idx);
   if (!toplevel->hasData()) {
     auto attached = toplevel->getData<HyprToplevel>();
     if (!attached) {
@@ -230,33 +258,37 @@ void Hyprland::onToplevelAdded(
           << "Attempted attaching hyprland data to toplevel, but hyprland "
              "is not set up as the active compositor!";
     }
-    attached->setInitialProperties(this, d->hyprToplevelManager, toplevel,
-                                   toplevel->object());
-    if (attached->isValid()) {
-      m_addressMap.insert(attached->address(), attached->parentHandle());
+    attached->setInitialProperties(this, d->hyprToplevelManager, toplevel);
+  }
 
-      auto it =
-          std::ranges::find(m_pendingWindowAssignments, attached->address(),
-                            &OpenWindowAssignment::windowAddress);
-      if (it != m_pendingWindowAssignments.end()) {
-        // TODO: assign to workspace
+  auto attached = toplevel->getData<HyprToplevel>();
+  if (attached->isValid()) {
+    m_addressMap.insert(attached->address(), toplevel);
 
+    auto it = std::ranges::find(m_pendingWindowAssignments, attached->address(),
+                                &OpenWindowAssignment::windowAddress);
+    if (it != m_pendingWindowAssignments.end()) {
+      auto wp  = it->workspaceAddress;
+      auto wit = m_workspaceMap.find(wp);
+
+      if (wit != m_workspaceMap.end()) {
+        wit.value()->attachToplevel(toplevel);
+        attached->setWorkspaceAddress(wp);
         m_pendingWindowAssignments.erase(it);
       }
-    } else {
-      QObject::connect(attached, &HyprToplevel::toplevelAddressed, this,
-                       &Hyprland::onToplevelAddressed,
-                       Qt::SingleShotConnection);
     }
+  } else {
+    QObject::connect(attached, &HyprToplevel::toplevelAddressed, this,
+                     &Hyprland::onToplevelAddressed, Qt::SingleShotConnection);
   }
 }
 
-void Hyprland::onToplevelRemoved(
-    ns::wayland::toplevels::ToplevelHandle *toplevel) {
-  auto tl = static_cast<ns::wayland::toplevels::ToplevelHandle *>(sender());
+void Hyprland::onToplevelRemoved(qsizetype idx) {
+  auto toplevel = d->shellGlobal->globalToplevels()->valueAt(idx);
+  if (!toplevel) return;
 
   for (auto it = m_addressMap.begin(); it != m_addressMap.end(); it++) {
-    if (it.value() == tl) {
+    if (it.value() == toplevel) {
       m_addressMap.erase(it);
       break;
     }
@@ -266,8 +298,22 @@ void Hyprland::onToplevelRemoved(
 void Hyprland::onToplevelAddressed(quint64 address) {
   auto tl = static_cast<HyprToplevel *>(sender());
 
-  auto handle = tl->parentHandle();
-  m_addressMap.insert(tl->address(), handle);
+  auto toplevel = tl->instance();
+
+  m_addressMap.insert(address, toplevel);
+
+  if (!m_pendingWindowAssignments.isEmpty()) {
+    auto oit = std::ranges::find(m_pendingWindowAssignments, address,
+                                 &OpenWindowAssignment::windowAddress);
+    if (oit != m_pendingWindowAssignments.end()) {
+      auto wpit = m_workspaceMap.find(oit->workspaceAddress);
+      if (wpit != m_workspaceMap.end()) {
+        tl->setWorkspaceAddress(oit->workspaceAddress);
+        wpit.value()->attachToplevel(toplevel);
+        m_pendingWindowAssignments.erase(oit);
+      }
+    }
+  }
 }
 
 void Hyprland::onGamemodeStateChanged() {
@@ -327,7 +373,11 @@ void Hyprland::queryClients() {
       return;
     }
 
-    auto rootArray = doc.array();
+    auto       rootArray  = doc.array();
+    const auto workspaces = d->shellGlobal->globalWorkspaces()->values();
+    for (auto &workspace : workspaces) {
+      workspace->clearToplevels();
+    }
 
     for (auto item : rootArray) {
       if (!item.isObject()) continue;
@@ -341,11 +391,16 @@ void Hyprland::queryClients() {
         continue;
       }
 
-      const auto tmap = d->toplevelManager->toplevels();
+      const auto tmap = d->shellGlobal->toplevelManager()->toplevels();
       auto       it   = tmap.find(identifier);
 
       if (it == tmap.end()) continue;
-      auto hyprToplevel = it.value()->getData<HyprToplevel>();
+
+      auto tl_it =
+          d->shellGlobal->globalToplevels()->handleMap().find(it.value());
+      auto tl = tl_it.value();
+
+      auto hyprToplevel = tl->getData<HyprToplevel>();
       if (!hyprToplevel) continue;
 
       auto wpobj = toplevel.value("workspace");
@@ -353,6 +408,11 @@ void Hyprland::queryClients() {
         auto workspace = wpobj.toObject();
         auto wpaddr    = workspace.value("address").toString();
         hyprToplevel->setWorkspaceAddress(wpaddr);
+
+        auto wpit = m_workspaceMap.find(wpaddr);
+        if (wpit != m_workspaceMap.end()) {
+          wpit.value()->attachToplevel(tl);
+        }
       }
 
       auto isFullscreen = toplevel.value("fullscreen").toBool();
@@ -512,6 +572,38 @@ void Hyprland::queryWorkspaces() {
       }
     }
   };
+}
+
+void Hyprland::onOpenWindowEvent(quint64 address, const QByteArray &workspace) {
+  auto onMapFailed = [this, &address, &workspace] {
+    m_pendingWindowAssignments.emplace_back(OpenWindowAssignment{
+        .windowAddress    = address,
+        .workspaceAddress = QString::fromUtf8(workspace)});
+  };
+
+  auto it = m_addressMap.find(address);
+  if (it == m_addressMap.end()) {
+    onMapFailed();
+    return;
+  }
+
+  auto wpit = m_workspaceMap.find(workspace);
+  if (wpit == m_workspaceMap.end()) {
+    onMapFailed();
+    return;
+  }
+
+  auto attached = it.value()->getData<HyprToplevel>();
+  attached->setWorkspaceAddress(workspace);
+  wpit.value()->attachToplevel(it.value());
+}
+
+void Hyprland::onCloseWindowEvent(quint64 address) {
+  auto it = std::ranges::find(m_pendingWindowAssignments, address,
+                              &OpenWindowAssignment::windowAddress);
+  if (it != m_pendingWindowAssignments.end()) {
+    m_pendingWindowAssignments.erase(it);
+  }
 }
 
 bool Hyprland::isPending(PendingCall value) {

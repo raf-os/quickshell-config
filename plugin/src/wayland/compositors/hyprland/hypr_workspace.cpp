@@ -30,10 +30,4 @@ QBindable<bool> HyprWorkspaceData::bindableHasFullscreen() const {
   return &b_hasFullscreen;
 }
 
-void HyprWorkspaceData::attachToplevel(HyprToplevel *toplevel) {}
-
-void HyprWorkspaceData::detachToplevel(HyprToplevel *toplevel) {}
-
-void HyprWorkspaceData::onToplevelDestroyed() {}
-
 } // namespace ns::wayland::hyprland

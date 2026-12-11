@@ -42,12 +42,6 @@ public:
   [[nodiscard]] QBindable<quint64> bindableLastWindowAddress() const;
   [[nodiscard]] QBindable<bool>    bindableHasFullscreen() const;
 
-  void attachToplevel(HyprToplevel *toplevel);
-  void detachToplevel(HyprToplevel *toplevel);
-
-private slots:
-  void onToplevelDestroyed();
-
 signals:
   void idChanged();
   void monitorIdChanged();

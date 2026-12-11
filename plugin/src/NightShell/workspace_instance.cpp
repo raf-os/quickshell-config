@@ -2,6 +2,7 @@
 
 #include <QScopedPropertyUpdateGroup>
 
+#include "toplevel_instance.h"
 #include "workspace_handle.h"
 
 namespace ns {
@@ -25,9 +26,9 @@ bool WorkspaceInstance::isUrgent() const { return b_isUrgent.value(); }
 
 bool WorkspaceInstance::hidden() const { return b_hidden.value(); }
 
-[[nodiscard]] bool WorkspaceInstance::canActivate() const {
-  return b_canActivate.value();
-}
+bool WorkspaceInstance::canActivate() const { return b_canActivate.value(); }
+
+AbstractToplevelModel *WorkspaceInstance::toplevels() { return &m_toplevels; }
 
 WorkspaceInstance::handle_t *WorkspaceInstance::workspaceHandle() {
   return m_handle;
@@ -43,6 +44,16 @@ void WorkspaceInstance::appendScreen(ScreenInfo *screen) {
 
 void WorkspaceInstance::clearScreens() { m_screens.clear(); }
 
+void WorkspaceInstance::attachToplevel(ToplevelInstance *instance) {
+  m_toplevels.insertToplevel(instance);
+}
+
+void WorkspaceInstance::detachToplevel(ToplevelInstance *instance) {
+  m_toplevels.removeToplevel(instance);
+}
+
+void WorkspaceInstance::clearToplevels() { m_toplevels.clearToplevels(); };
+
 void WorkspaceInstance::atomicUpdate() {
   QScopedPropertyUpdateGroup scope;
 
@@ -54,4 +65,7 @@ void WorkspaceInstance::atomicUpdate() {
   b_canActivate =
       m_handle->capabilities().testFlag(ns::WorkspaceCapabilities::Activate);
 }
+
+void WorkspaceInstance::onToplevelDestroyed() {}
+
 } // namespace ns

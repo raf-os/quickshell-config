@@ -21,6 +21,7 @@ Q_ENUM_NS(Enum)
 
 enum class CompositorFeatureSupport : uint32_t {
   ToplevelActivation,
+  ToplevelFocusNotify,
   MapToplevelToWorkspace
 };
 

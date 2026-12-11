@@ -22,6 +22,7 @@ CompositorData::supportFor(CompositorFeatureSupport feature) const {
   // NOLINTBEGIN (bugprone-branch-clone)
   switch (feature) {
   case ToplevelActivation:     return Compositor::Hyprland;
+  case ToplevelFocusNotify:    return Compositor::Hyprland;
   case MapToplevelToWorkspace: return Compositor::Hyprland;
   }
   // NOLINTEND (bugprone-branch-clone)

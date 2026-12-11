@@ -15,10 +15,9 @@ SMouseArea {
 
   readonly property bool isActive: modelData.isActive
   readonly property bool isUrgent: modelData.isUrgent
-  readonly property bool isHidden: modelData.hidden
 
   enabled: modelData.canActivate
-  visible: !isHidden
+  visible: !modelData.hidden
   hoverEnabled: true
 
   readonly property int animDuration: 300

@@ -5,11 +5,14 @@
 #include <QtQmlIntegration>
 
 #include "screen_info.h"
+#include "toplevel_model.h"
 
 namespace ns {
 namespace wayland::workspaces {
 class WorkspaceHandle;
 }
+
+class ToplevelInstance;
 
 class WorkspaceInstance : public QObject {
   Q_OBJECT
@@ -25,6 +28,8 @@ class WorkspaceInstance : public QObject {
   Q_PROPERTY(bool hidden READ hidden NOTIFY hiddenChanged)
   Q_PROPERTY(bool canActivate READ canActivate NOTIFY canActivateChanged)
 
+  Q_PROPERTY(ns::AbstractToplevelModel *toplevels READ toplevels CONSTANT)
+
 public:
   using handle_t = ns::wayland::workspaces::WorkspaceHandle;
 
@@ -39,11 +44,17 @@ public:
   [[nodiscard]] bool    hidden() const;
   [[nodiscard]] bool    canActivate() const;
 
+  AbstractToplevelModel *toplevels();
+
   [[nodiscard]] handle_t *workspaceHandle();
 
   QList<ScreenInfo *> screens() const;
   void                appendScreen(ScreenInfo *screen);
   void                clearScreens();
+
+  void attachToplevel(ToplevelInstance *instance);
+  void detachToplevel(ToplevelInstance *instance);
+  void clearToplevels();
 
 public slots:
   void atomicUpdate();
@@ -57,9 +68,13 @@ signals:
   void canActivateChanged();
   void screensChanged();
 
+private slots:
+  void onToplevelDestroyed();
+
 private:
-  handle_t           *m_handle = nullptr;
-  QList<ScreenInfo *> m_screens;
+  handle_t             *m_handle = nullptr;
+  QList<ScreenInfo *>   m_screens;
+  AbstractToplevelModel m_toplevels{true, this};
 
   Q_OBJECT_BINDABLE_PROPERTY(WorkspaceInstance, QString, b_id,
                              &WorkspaceInstance::idChanged)
