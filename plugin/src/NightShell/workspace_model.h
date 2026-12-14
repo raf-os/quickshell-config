@@ -6,6 +6,7 @@
 #include <QModelIndex>
 #include <QObject>
 #include <QPointer>
+#include <QQmlListProperty>
 #include <QQmlParserStatus>
 #include <QtQmlIntegration>
 
@@ -229,6 +230,9 @@ class WorkspaceModelProxy : public QAbstractListModel {
   Q_PROPERTY(ns::WorkspaceSortererBase *sorterer READ sorterer WRITE setSorterer
                  NOTIFY sortererChanged)
 
+  Q_PROPERTY(QQmlListProperty<ns::WorkspaceInstance> values READ values NOTIFY
+                 valuesChanged)
+
 public:
   explicit WorkspaceModelProxy(QObject *parent = nullptr);
   ~WorkspaceModelProxy() override = default;
@@ -251,10 +255,17 @@ public:
 
   void apply();
 
+  QQmlListProperty<WorkspaceInstance> values();
+
+  static WorkspaceInstance *
+  qmllist_at(QQmlListProperty<WorkspaceInstance> *prop, qsizetype index);
+  static qsizetype qmllist_count(QQmlListProperty<WorkspaceInstance> *prop);
+
 signals:
   void filtererChanged();
   void sortererChanged();
   void parentModelChanged();
+  void valuesChanged();
 
 private slots:
   void evalWorkspaceUpdate(WorkspaceInstance        *instance,
@@ -270,56 +281,4 @@ private:
   QPointer<WorkspaceFiltererBase> m_filter = nullptr;
   QPointer<WorkspaceSortererBase> m_sorter = nullptr;
 };
-
-// class WorkspaceModel : public QAbstractListModel {
-//   Q_OBJECT
-//   QML_ELEMENT
-//
-//   Q_PROPERTY(ns::ShellGlobal *shellGlobal READ shellGlobal WRITE
-//   setShellGlobal
-//                  NOTIFY shellGlobalChanged REQUIRED)
-//   Q_PROPERTY(ns::ScreenInfo *screenFilter READ screenFilter WRITE
-//                  setScreenFilter NOTIFY screenFilterChanged)
-//
-// public:
-//   explicit WorkspaceModel(QObject *parent = nullptr);
-//   ~WorkspaceModel() override;
-//
-//   using compare_function_t = bool(wayland::workspaces::WorkspaceHandle *,
-//                                   wayland::workspaces::WorkspaceHandle *);
-//
-//   enum Roles { ModelData = Qt::UserRole, Index };
-//
-//   [[nodiscard]] ShellGlobal *shellGlobal();
-//   void                       setShellGlobal(ShellGlobal *value);
-//
-//   [[nodiscard]] ScreenInfo *screenFilter() const;
-//   void                      setScreenFilter(ScreenInfo *value);
-//
-//   [[nodiscard]] int rowCount(const QModelIndex &index) const override;
-//   [[nodiscard]] int columnCount(const QModelIndex &index) const override;
-//
-//   [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
-//   [[nodiscard]] QVariant               data(const QModelIndex &index,
-//                                             int                role) const
-//                                             override;
-//
-// signals:
-//   void shellGlobalChanged();
-//   void screenFilterChanged();
-//
-// private slots:
-//   // void onWorkspacesAdded(
-//   //     const QList<ns::wayland::workspaces::WorkspaceHandle *>
-//   &workspaces); void
-//   onWorkspaceDestroyed(ns::wayland::workspaces::WorkspaceHandle *workspace);
-//   void onWorkspacesCleared();
-//   void workspacesAtomicUpdate();
-//
-// private:
-//   std::unique_ptr<WorkspaceModelPrivate> d;
-//
-//   ShellGlobal         *m_shellGlobal  = nullptr;
-//   QPointer<ScreenInfo> m_screenFilter = nullptr;
-// };
 } // namespace ns

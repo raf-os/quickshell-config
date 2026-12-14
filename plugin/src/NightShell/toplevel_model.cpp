@@ -69,6 +69,12 @@ AbstractToplevelModel::AbstractToplevelModel(bool     autoArrangeOnFocus,
                                              QObject *parent)
     : QObject(parent), m_autoArrangeOnFocus((autoArrangeOnFocus)) {}
 
+QQmlListProperty<ToplevelInstance> AbstractToplevelModel::qmlValues() {
+  return QQmlListProperty<ToplevelInstance>(
+      this, &m_toplevels, &AbstractToplevelModel::qmllist_count,
+      &AbstractToplevelModel::qmllist_at);
+}
+
 QList<ToplevelInstance *> AbstractToplevelModel::values() const {
   return m_toplevels;
 }
@@ -99,6 +105,7 @@ void AbstractToplevelModel::moveToTop(ToplevelInstance *instance) {
 void AbstractToplevelModel::clearToplevels() {
   m_toplevels.clear();
   modelReset();
+  emit valuesChanged();
 }
 
 qsizetype AbstractToplevelModel::size() const { return m_toplevels.size(); }
@@ -110,6 +117,7 @@ bool AbstractToplevelModel::hasIndex(qsizetype idx) const {
 void AbstractToplevelModel::moveToplevel(qsizetype from, qsizetype to) {
   if (!hasIndex(from) || !hasIndex(to)) return;
 
+  emit toplevelAboutToMove(from, to);
   m_toplevels.move(from, to);
   emit toplevelMoved(from, to);
 }
@@ -117,9 +125,24 @@ void AbstractToplevelModel::moveToplevel(qsizetype from, qsizetype to) {
 bool AbstractToplevelModel::removeAt(qsizetype idx) {
   if (!hasIndex(idx)) return false;
 
+  auto instance = m_toplevels.at(idx);
+
   m_toplevels.removeAt(idx);
-  emit toplevelRemoved(idx);
+  emit toplevelRemoved(instance);
+  emit valuesChanged();
   return true;
+}
+
+qsizetype
+AbstractToplevelModel::qmllist_count(QQmlListProperty<ToplevelInstance> *prop) {
+
+  return static_cast<QList<ToplevelInstance *> *>(prop->data)->size();
+}
+
+ToplevelInstance *
+AbstractToplevelModel::qmllist_at(QQmlListProperty<ToplevelInstance> *prop,
+                                  qsizetype                           index) {
+  return static_cast<QList<ToplevelInstance *> *>(prop->data)->at(index);
 }
 
 void AbstractToplevelModel::insertToplevel(ToplevelInstance *instance) {
@@ -130,15 +153,19 @@ void AbstractToplevelModel::insertToplevel(ToplevelInstance *instance) {
                      &AbstractToplevelModel::onToplevelFocused);
   }
   m_toplevels.append(instance);
-  emit toplevelAdded(size());
+  emit toplevelAdded(size() - 1);
+  emit valuesChanged();
 }
 
 void AbstractToplevelModel::removeToplevel(ToplevelInstance *instance) {
   auto idx = m_toplevels.indexOf(instance);
   if (idx == -1) return;
 
+  QObject::disconnect(instance, nullptr, this, nullptr);
+
   m_toplevels.removeAt(idx);
-  emit toplevelRemoved(idx);
+  emit toplevelRemoved(instance);
+  emit valuesChanged();
 }
 
 ToplevelModelProxy::ToplevelModelProxy(QObject *parent)
@@ -146,7 +173,7 @@ ToplevelModelProxy::ToplevelModelProxy(QObject *parent)
 
 int ToplevelModelProxy::rowCount(const QModelIndex &parent) const {
   if (parent.isValid()) return 0;
-  return static_cast<int>(m_idxMap.size());
+  return static_cast<int>(m_toplevels.size());
 }
 
 QHash<int, QByteArray> ToplevelModelProxy::roleNames() const {
@@ -160,8 +187,8 @@ QVariant ToplevelModelProxy::data(const QModelIndex &index, int role) const {
   if (!m_parentModel) return {};
 
   if (role == Roles::ModelData) {
-    auto parentIdx = m_idxMap.at(index.row());
-    return QVariant::fromValue(m_parentModel->valueAt(parentIdx));
+    auto inst = m_toplevels.at(index.row());
+    return QVariant::fromValue(inst);
   }
 
   return {};
@@ -179,14 +206,49 @@ void ToplevelModelProxy::setParentModel(AbstractToplevelModel *model) {
   }
 
   m_parentModel = model;
+
+  if (model) {
+    QObject::connect(model, &AbstractToplevelModel::toplevelAdded, this,
+                     &ToplevelModelProxy::onToplevelAdded);
+    QObject::connect(model, &AbstractToplevelModel::toplevelRemoved, this,
+                     &ToplevelModelProxy::onToplevelRemoved);
+    QObject::connect(model, &AbstractToplevelModel::modelReset, this,
+                     &ToplevelModelProxy::onModelReset);
+  }
+
   emit parentModelChanged();
 
   apply();
 }
 
+void ToplevelModelProxy::onToplevelAdded(qsizetype index) {
+  auto inst = m_parentModel->valueAt(index);
+  auto idx  = static_cast<int>(m_toplevels.size());
+  beginInsertRows({}, idx, idx);
+  m_toplevels.append(inst);
+  endInsertRows();
+}
+
+void ToplevelModelProxy::onToplevelRemoved(ToplevelInstance *instance) {
+
+  auto it = std::ranges::find(m_toplevels, instance);
+
+  if (it == m_toplevels.end()) return;
+  auto idx = static_cast<int>(std::distance(m_toplevels.begin(), it));
+  beginRemoveRows({}, idx, idx);
+  m_toplevels.erase(it);
+  endRemoveRows();
+}
+
+void ToplevelModelProxy::onModelReset() {
+  beginResetModel();
+  m_toplevels.clear();
+  endResetModel();
+}
+
 void ToplevelModelProxy::apply() {
   beginResetModel();
-  m_idxMap.clear();
+  m_toplevels.clear();
 
   if (!m_parentModel) {
     endResetModel();
@@ -195,7 +257,7 @@ void ToplevelModelProxy::apply() {
 
   for (qsizetype i = 0; i < m_parentModel->size(); i++) {
     const auto inst = m_parentModel->valueAt(i);
-    m_idxMap.append(i);
+    m_toplevels.append(inst);
   }
 
   endResetModel();

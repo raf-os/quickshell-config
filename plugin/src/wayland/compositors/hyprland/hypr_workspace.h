@@ -30,10 +30,6 @@ public:
     PROPS_MAX
   };
 
-  [[nodiscard]] constexpr CompositorSupport compositorId() const override {
-    return CompositorSupport::Hyprland;
-  }
-
   [[nodiscard]] QObject *qobject() override;
   [[nodiscard]] int      propCount() const override;
   [[nodiscard]] QVariant varAt(qsizetype idx) const override;
@@ -58,7 +54,5 @@ private:
   BPROP(int, id)
   BPROP(quint64, lastWindowAddress)
 #undef BPROP
-
-  QList<HyprToplevel *> m_toplevels;
 };
 } // namespace ns::wayland::hyprland

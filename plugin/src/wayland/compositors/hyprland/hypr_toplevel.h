@@ -52,7 +52,7 @@ public:
   static void on_mapping_fail(void *data);
 
 signals:
-  void toplevelAddressed(quint64 address);
+  void toplevelAddressed(HyprToplevel *self, quint64 address);
   void isValidChanged();
   void fullscreenChanged();
   void workspaceAddressChanged();

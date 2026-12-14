@@ -1,9 +1,11 @@
 #pragma once
+#include <memory>
 
 #include <QObject>
 #include <QProperty>
 #include <QtQmlIntegration>
 
+#include "iworkspace_data.h"
 #include "screen_info.h"
 #include "toplevel_model.h"
 
@@ -44,6 +46,11 @@ public:
   [[nodiscard]] bool    hidden() const;
   [[nodiscard]] bool    canActivate() const;
 
+  [[nodiscard]] bool            hasData() const;
+  [[nodiscard]] IWorkspaceData *data();
+
+  [[nodiscard]] QList<quint32> coordinates() const;
+
   AbstractToplevelModel *toplevels();
 
   [[nodiscard]] handle_t *workspaceHandle();
@@ -56,10 +63,23 @@ public:
   void detachToplevel(ToplevelInstance *instance);
   void clearToplevels();
 
+  template <typename T>
+    requires std::is_base_of_v<IWorkspaceData, T>
+  T *getData() {
+    if (!m_interface) {
+      m_interface = std::make_unique<T>();
+      emit dataAttached();
+    }
+    T *cast = qobject_cast<T *>(m_interface->qobject());
+    if (!cast) return nullptr;
+    return cast;
+  }
+
 public slots:
   void atomicUpdate();
 
 signals:
+  void dataAttached();
   void idChanged();
   void nameChanged();
   void isActiveChanged();
@@ -67,14 +87,13 @@ signals:
   void hiddenChanged();
   void canActivateChanged();
   void screensChanged();
-
-private slots:
-  void onToplevelDestroyed();
+  void coordinatesChanged();
 
 private:
-  handle_t             *m_handle = nullptr;
-  QList<ScreenInfo *>   m_screens;
-  AbstractToplevelModel m_toplevels{true, this};
+  handle_t                       *m_handle    = nullptr;
+  std::unique_ptr<IWorkspaceData> m_interface = nullptr;
+  QList<ScreenInfo *>             m_screens;
+  AbstractToplevelModel           m_toplevels{true, this};
 
   Q_OBJECT_BINDABLE_PROPERTY(WorkspaceInstance, QString, b_id,
                              &WorkspaceInstance::idChanged)
@@ -88,5 +107,7 @@ private:
                              &WorkspaceInstance::hiddenChanged)
   Q_OBJECT_BINDABLE_PROPERTY(WorkspaceInstance, bool, b_canActivate,
                              &WorkspaceInstance::canActivateChanged)
+  Q_OBJECT_BINDABLE_PROPERTY(WorkspaceInstance, QList<quint32>, b_coordinates,
+                             &WorkspaceInstance::coordinatesChanged)
 };
 } // namespace ns

@@ -11,14 +11,7 @@ Item {
   id: root
 
   required property InstanceContext context
-
-  WorkspaceModelProxy {
-    id: workspaceModel
-    parentModel: ShellGlobal.workspaces
-    filterer: WorkspaceFilterScreen {
-      screen: root.context.screen
-    }
-  }
+  required property WorkspaceModelProxy workspaceModel
 
   implicitWidth: Math.min(listView.contentWidth, 256)
 
@@ -39,7 +32,7 @@ Item {
 
     orientation: ListView.Horizontal
 
-    model: workspaceModel
+    model: root.workspaceModel
 
     delegate: WorkspaceItem {
       size: listView.height

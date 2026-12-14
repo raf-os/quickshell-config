@@ -1,9 +1,9 @@
 #pragma once
-
 #include <QAbstractListModel>
 #include <QHash>
 #include <QList>
 #include <QObject>
+#include <QQmlListProperty>
 #include <QtQmlIntegration>
 #include <QtTypes>
 
@@ -21,6 +21,10 @@ class AbstractToplevelModel : public QObject {
   QML_NAMED_ELEMENT(ToplevelModel)
   QML_UNCREATABLE("")
 
+  Q_PROPERTY(qsizetype size READ size NOTIFY valuesChanged)
+  Q_PROPERTY(QQmlListProperty<ns::ToplevelInstance> values READ qmlValues NOTIFY
+                 valuesChanged)
+
   Q_MOC_INCLUDE("toplevel_handle.h")
   Q_MOC_INCLUDE("toplevel_manager.h")
 
@@ -30,7 +34,8 @@ public:
   explicit AbstractToplevelModel(bool     autoArrangeOnFocus = false,
                                  QObject *parent             = nullptr);
 
-  [[nodiscard]] QList<ToplevelInstance *> values() const;
+  [[nodiscard]] QQmlListProperty<ToplevelInstance> qmlValues();
+  [[nodiscard]] QList<ToplevelInstance *>          values() const;
   [[nodiscard]] QList<ToplevelInstance *>::const_reference
                           valueAt(qsizetype index);
   [[nodiscard]] qsizetype size() const;
@@ -38,6 +43,10 @@ public:
 
   void moveToplevel(qsizetype from, qsizetype to);
   bool removeAt(qsizetype idx);
+
+  static ToplevelInstance *qmllist_at(QQmlListProperty<ToplevelInstance> *prop,
+                                      qsizetype index);
+  static qsizetype qmllist_count(QQmlListProperty<ToplevelInstance> *prop);
 
 public slots:
   void insertToplevel(ToplevelInstance *instance);
@@ -47,9 +56,11 @@ public slots:
 
 signals:
   void toplevelAdded(qsizetype index);
-  void toplevelRemoved(qsizetype index);
+  void toplevelRemoved(ToplevelInstance *instance);
+  void toplevelAboutToMove(qsizetype from, qsizetype to);
   void toplevelMoved(qsizetype from, qsizetype to);
   void modelReset();
+  void valuesChanged();
 
 private slots:
   void onToplevelFocused();
@@ -104,18 +115,15 @@ public:
   void setParentModel(AbstractToplevelModel *model);
 
 public slots:
-
-  void onToplevelAdded(qsizetype index) {}
-
-  void onToplevelRemoved(qsizetype index) {}
-
-  void onModelReset() {}
+  void onToplevelAdded(qsizetype index);
+  void onToplevelRemoved(ToplevelInstance *instance);
+  void onModelReset();
 
 signals:
   void parentModelChanged();
 
 private:
-  QList<qsizetype>                m_idxMap;
+  QList<ToplevelInstance *>       m_toplevels;
   QPointer<AbstractToplevelModel> m_parentModel = nullptr;
 
   void apply();

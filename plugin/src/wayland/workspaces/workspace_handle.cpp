@@ -76,10 +76,6 @@ void WorkspaceHandle::ext_workspace_handle_v1_removed() {
   deleteLater();
 }
 
-bool WorkspaceHandle::hasData() const { return m_data.get() != nullptr; }
-
-QObject *WorkspaceHandle::data() { return m_data.get(); }
-
 ICompositorSpecs *WorkspaceHandle::compositorSpecs() const {
   return m_compositorData->specs();
 }

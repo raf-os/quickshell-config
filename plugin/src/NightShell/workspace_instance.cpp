@@ -28,6 +28,14 @@ bool WorkspaceInstance::hidden() const { return b_hidden.value(); }
 
 bool WorkspaceInstance::canActivate() const { return b_canActivate.value(); }
 
+bool WorkspaceInstance::hasData() const { return m_interface.get() != nullptr; }
+
+IWorkspaceData *WorkspaceInstance::data() { return m_interface.get(); }
+
+QList<quint32> WorkspaceInstance::coordinates() const {
+  return b_coordinates.value();
+}
+
 AbstractToplevelModel *WorkspaceInstance::toplevels() { return &m_toplevels; }
 
 WorkspaceInstance::handle_t *WorkspaceInstance::workspaceHandle() {
@@ -64,8 +72,8 @@ void WorkspaceInstance::atomicUpdate() {
   b_hidden   = m_handle->state().testFlag(ns::WorkspaceState::Hidden);
   b_canActivate =
       m_handle->capabilities().testFlag(ns::WorkspaceCapabilities::Activate);
-}
 
-void WorkspaceInstance::onToplevelDestroyed() {}
+  b_coordinates = m_handle->coordinates();
+}
 
 } // namespace ns

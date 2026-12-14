@@ -445,6 +445,25 @@ void WorkspaceModelProxy::apply() {
     m_instances.clear();
   }
   endResetModel();
+
+  emit valuesChanged();
+}
+
+QQmlListProperty<WorkspaceInstance> WorkspaceModelProxy::values() {
+  return QQmlListProperty<WorkspaceInstance>(
+      this, &m_instances, &WorkspaceModelProxy::qmllist_count,
+      &WorkspaceModelProxy::qmllist_at);
+}
+
+WorkspaceInstance *
+WorkspaceModelProxy::qmllist_at(QQmlListProperty<WorkspaceInstance> *prop,
+                                qsizetype                            index) {
+  return static_cast<QList<WorkspaceInstance *> *>(prop->data)->at(index);
+}
+
+qsizetype
+WorkspaceModelProxy::qmllist_count(QQmlListProperty<WorkspaceInstance> *prop) {
+  return static_cast<QList<WorkspaceInstance *> *>(prop->data)->size();
 }
 
 void WorkspaceModelProxy::evalWorkspaceUpdate(WorkspaceInstance *instance,
@@ -459,6 +478,8 @@ void WorkspaceModelProxy::evalWorkspaceUpdate(WorkspaceInstance *instance,
     beginRemoveRows({}, idx, idx);
     m_instances.removeAt(idx);
     endRemoveRows();
+
+    emit valuesChanged();
   } else if (!shouldFilter && idx == -1) {
     int ii = m_sorter ? 0 : static_cast<int>(m_instances.size());
     if (m_sorter) {
@@ -470,6 +491,8 @@ void WorkspaceModelProxy::evalWorkspaceUpdate(WorkspaceInstance *instance,
     beginInsertRows({}, ii, ii);
     m_instances.insert(ii, instance);
     endInsertRows();
+
+    emit valuesChanged();
   }
 }
 
@@ -489,6 +512,8 @@ void WorkspaceModelProxy::onWorkspaceAdded(WorkspaceInstance *instance) {
   beginInsertRows({}, idx, idx);
   m_instances.insert(idx, instance);
   endInsertRows();
+
+  emit valuesChanged();
 }
 
 void WorkspaceModelProxy::onWorkspaceRemoved(WorkspaceInstance *instance) {
@@ -499,6 +524,8 @@ void WorkspaceModelProxy::onWorkspaceRemoved(WorkspaceInstance *instance) {
     beginRemoveRows({}, idx, idx);
     m_instances.removeAt(idx);
     endRemoveRows();
+
+    emit valuesChanged();
   }
 }
 

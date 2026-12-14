@@ -57,7 +57,7 @@ void HyprToplevel::on_mapping_success(void *data, quint64 address) {
   self->m_address = address;
   self->b_isValid = true;
 
-  emit self->toplevelAddressed(address);
+  emit self->toplevelAddressed(self, address);
 }
 
 } // namespace ns::wayland::hyprland

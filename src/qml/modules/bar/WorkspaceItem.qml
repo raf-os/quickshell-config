@@ -105,4 +105,9 @@ SMouseArea {
       }
     ]
   }
+
+  Text {
+    anchors.centerIn: parent
+    text: root.modelData.toplevels.size
+  }
 }

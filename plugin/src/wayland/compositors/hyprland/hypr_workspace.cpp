@@ -1,9 +1,7 @@
 #include "hypr_workspace.h"
 
 namespace ns::wayland::hyprland {
-[[nodiscard]] QObject *HyprWorkspaceData::qobject() {
-  return qobject_cast<QObject *>(this);
-}
+QObject *HyprWorkspaceData::qobject() { return qobject_cast<QObject *>(this); }
 
 int HyprWorkspaceData::propCount() const {
   return static_cast<int>(ExportedProps::PROPS_MAX);

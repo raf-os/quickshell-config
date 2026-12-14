@@ -31,6 +31,7 @@ target_sources(
     toplevel_model.cpp
     toplevel_instance.cpp
     windowmask.cpp
+    active_toplevel_viewer.cpp
 )
 
 qt_declare_logging_category(

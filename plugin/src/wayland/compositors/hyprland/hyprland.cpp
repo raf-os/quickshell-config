@@ -23,10 +23,7 @@
 #include "hyprland_p.h"
 #include "ns_hyprland_debug.h"
 #include "screen_info.h"
-#include "toplevel_handle.h"
 #include "toplevel_manager.h"
-#include "workspace_handle.h"
-#include "workspace_manager.h"
 
 namespace ns::wayland::hyprland {
 namespace {
@@ -35,7 +32,6 @@ static constexpr std::chrono::milliseconds KEYBOARD_SWITCH_COOLDOWN{250};
 
 Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
     : QObject(parent), d(std::make_unique<HyprlandPrivate>()) {
-  d->workspaceManager    = dependencies.workspaceManager;
   d->shellGlobal         = dependencies.shellGlobal;
   d->gamemodeService     = dependencies.gamemodeService;
   d->hyprToplevelManager = new HyprToplevelMappingManager(this);
@@ -88,6 +84,11 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
   QObject::connect(m_events, &HyprEvents::windowClosed, this,
                    &Hyprland::onCloseWindowEvent);
 
+  // The "fullscreen" IPC event does not give any information, so the global
+  // client state must be re-fetched
+  QObject::connect(m_events, &HyprEvents::windowFullscreen, this,
+                   &Hyprland::queryClients);
+
   if (d->shellGlobal) {
     QObject::connect(d->shellGlobal, &ShellGlobal::screensChanged, this,
                      &Hyprland::queryMonitors);
@@ -109,13 +110,15 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
     }
 
     if (d->hyprToplevelManager) {
-      for (auto i = 0; i < d->shellGlobal->globalToplevels()->size(); i++) {
+      const auto toplevelModel = d->shellGlobal->globalToplevels();
+      for (auto i = 0; i < toplevelModel->size(); i++) {
         onToplevelAdded(i);
       }
 
-      QObject::connect(d->shellGlobal->globalToplevels(),
-                       &AbstractToplevelModel::toplevelAdded, this,
-                       &Hyprland::onToplevelAdded);
+      QObject::connect(toplevelModel, &AbstractToplevelModel::toplevelAdded,
+                       this, &Hyprland::onToplevelAdded);
+      QObject::connect(toplevelModel, &AbstractToplevelModel::toplevelRemoved,
+                       this, &Hyprland::onToplevelRemoved);
 
       queryClients();
     }
@@ -204,8 +207,8 @@ void Hyprland::switchKeyboardLayout(const QString &cmd, const QString &device) {
 }
 
 void Hyprland::onWorkspaceAdded(WorkspaceInstance *instance) {
-  if (!instance->workspaceHandle()->hasData()) {
-    auto data = instance->workspaceHandle()->getData<HyprWorkspaceData>();
+  if (!instance->hasData()) {
+    auto data = instance->getData<HyprWorkspaceData>();
     if (!data) {
       qCFatal(NS_LOG_HYPRLAND)
           << "Attempted attaching hyprland data to workspace, but hyprland "
@@ -283,22 +286,17 @@ void Hyprland::onToplevelAdded(qsizetype idx) {
   }
 }
 
-void Hyprland::onToplevelRemoved(qsizetype idx) {
-  auto toplevel = d->shellGlobal->globalToplevels()->valueAt(idx);
-  if (!toplevel) return;
-
+void Hyprland::onToplevelRemoved(ToplevelInstance *instance) {
   for (auto it = m_addressMap.begin(); it != m_addressMap.end(); it++) {
-    if (it.value() == toplevel) {
+    if (it.value() == instance) {
       m_addressMap.erase(it);
       break;
     }
   }
 }
 
-void Hyprland::onToplevelAddressed(quint64 address) {
-  auto tl = static_cast<HyprToplevel *>(sender());
-
-  auto toplevel = tl->instance();
+void Hyprland::onToplevelAddressed(HyprToplevel *inst, quint64 address) {
+  auto toplevel = inst->instance();
 
   m_addressMap.insert(address, toplevel);
 
@@ -308,9 +306,13 @@ void Hyprland::onToplevelAddressed(quint64 address) {
     if (oit != m_pendingWindowAssignments.end()) {
       auto wpit = m_workspaceMap.find(oit->workspaceAddress);
       if (wpit != m_workspaceMap.end()) {
-        tl->setWorkspaceAddress(oit->workspaceAddress);
+        inst->setWorkspaceAddress(oit->workspaceAddress);
         wpit.value()->attachToplevel(toplevel);
         m_pendingWindowAssignments.erase(oit);
+
+        qCDebug(NS_LOG_HYPRLAND)
+            << "Matched pending toplevel address" << oit->windowAddress
+            << "to workspace" << oit->workspaceAddress;
       }
     }
   }
@@ -346,79 +348,97 @@ void Hyprland::queryClients() {
 
   setPending(PendingCall::RequestClients, true);
 
-  auto cb = [this](bool success, const QByteArray &data) {
-    this->setPending(PendingCall::RequestClients, false);
+  m_hyprctl->call(
+      this, "j/clients", [this](bool success, const QByteArray &data) {
+        this->setPending(PendingCall::RequestClients, false);
 
-    auto guard = qScopeGuard([this] {
-      if (isQueued(PendingCall::RequestClients)) {
-        setQueued(PendingCall::RequestClients, false);
-        queryClients();
-      }
-    });
+        auto guard = qScopeGuard([this] {
+          if (isQueued(PendingCall::RequestClients)) {
+            setQueued(PendingCall::RequestClients, false);
+            queryClients();
+          }
+        });
 
-    if (!success) return;
+        if (!success) return;
 
-    QJsonParseError error;
-    auto            doc = QJsonDocument::fromJson(data, &error);
+        QJsonParseError error;
+        auto            doc = QJsonDocument::fromJson(data, &error);
 
-    if (error.error != QJsonParseError::NoError) {
-      qCWarning(NS_LOG_HYPRLAND)
-          << "Error parsing j/clients:" << error.errorString();
-      return;
-    }
-
-    if (!doc.isArray()) {
-      qCWarning(NS_LOG_HYPRLAND)
-          << "Invalid json data received from j/clients.";
-      return;
-    }
-
-    auto       rootArray  = doc.array();
-    const auto workspaces = d->shellGlobal->globalWorkspaces()->values();
-    for (auto &workspace : workspaces) {
-      workspace->clearToplevels();
-    }
-
-    for (auto item : rootArray) {
-      if (!item.isObject()) continue;
-
-      auto toplevel = item.toObject();
-
-      auto identifier = toplevel.value("stableId").toString();
-      if (identifier.isEmpty()) {
-        qCDebug(NS_LOG_HYPRLAND)
-            << "Hyprland client is missing stableId field, unable to map.";
-        continue;
-      }
-
-      const auto tmap = d->shellGlobal->toplevelManager()->toplevels();
-      auto       it   = tmap.find(identifier);
-
-      if (it == tmap.end()) continue;
-
-      auto tl_it =
-          d->shellGlobal->globalToplevels()->handleMap().find(it.value());
-      auto tl = tl_it.value();
-
-      auto hyprToplevel = tl->getData<HyprToplevel>();
-      if (!hyprToplevel) continue;
-
-      auto wpobj = toplevel.value("workspace");
-      if (wpobj.isObject()) {
-        auto workspace = wpobj.toObject();
-        auto wpaddr    = workspace.value("address").toString();
-        hyprToplevel->setWorkspaceAddress(wpaddr);
-
-        auto wpit = m_workspaceMap.find(wpaddr);
-        if (wpit != m_workspaceMap.end()) {
-          wpit.value()->attachToplevel(tl);
+        if (error.error != QJsonParseError::NoError) {
+          qCWarning(NS_LOG_HYPRLAND)
+              << "Error parsing j/clients:" << error.errorString();
+          return;
         }
-      }
 
-      auto isFullscreen = toplevel.value("fullscreen").toBool();
-      hyprToplevel->setFullscreen(isFullscreen);
-    }
-  };
+        if (!doc.isArray()) {
+          qCWarning(NS_LOG_HYPRLAND)
+              << "Invalid json data received from j/clients.";
+          return;
+        }
+
+        auto       rootArray  = doc.array();
+        const auto workspaces = d->shellGlobal->globalWorkspaces()->values();
+        for (auto &workspace : workspaces) {
+          workspace->clearToplevels();
+        }
+
+        const auto handleMap = d->shellGlobal->globalToplevels()->handleMap();
+        const auto tmap      = d->shellGlobal->toplevelManager()->toplevels();
+
+        for (auto item : rootArray) {
+          if (!item.isObject()) continue;
+
+          auto toplevel = item.toObject();
+
+          auto identifier = toplevel.value("stableId").toString();
+          if (identifier.isEmpty()) {
+            qCDebug(NS_LOG_HYPRLAND)
+                << "Hyprland client is missing stableId field, unable to map.";
+            continue;
+          }
+
+          auto it = tmap.find(identifier);
+
+          if (it == tmap.end()) continue;
+
+          auto tl_it = handleMap.find(it.value());
+
+          if (tl_it == handleMap.end()) {
+            qCWarning(NS_LOG_HYPRLAND)
+                << "Unable to match toplevel identifier" << identifier
+                << "to a ToplevelInstance.";
+            continue;
+          }
+
+          auto tl = tl_it.value();
+
+          auto hyprToplevel = tl->getData<HyprToplevel>();
+          if (!hyprToplevel) continue;
+
+          auto wpobj = toplevel.value("workspace");
+          if (wpobj.isObject()) {
+            auto workspace = wpobj.toObject();
+            auto wpaddr    = workspace.value("address").toString();
+            hyprToplevel->setWorkspaceAddress(wpaddr);
+
+            auto wpit = m_workspaceMap.find(wpaddr);
+            if (wpit != m_workspaceMap.end()) {
+              wpit.value()->attachToplevel(tl);
+            } else {
+              bool ok = false;
+              auto addr =
+                  toplevel.value("address").toString().toULongLong(&ok, 16);
+              if (ok) {
+                m_pendingWindowAssignments.emplace_back(OpenWindowAssignment{
+                    .windowAddress = addr, .workspaceAddress = wpaddr});
+              }
+            }
+          }
+
+          auto isFullscreen = toplevel.value("fullscreen").toBool();
+          hyprToplevel->setFullscreen(isFullscreen);
+        }
+      });
 }
 
 void Hyprland::queryMonitors() {
@@ -494,7 +514,7 @@ void Hyprland::queryMonitors() {
 }
 
 void Hyprland::queryWorkspaces() {
-  if (!m_hyprctl || !d->workspaceManager) return;
+  if (!m_hyprctl || !d->shellGlobal) return;
 
   if (isPending(PendingCall::RequestWorkspaces)) {
     setQueued(PendingCall::RequestWorkspaces);
@@ -530,7 +550,7 @@ void Hyprland::queryWorkspaces() {
     }
 
     auto rootArray  = doc.array();
-    auto workspaces = d->workspaceManager->workspaces();
+    auto workspaces = d->shellGlobal->globalWorkspaces()->values();
 
     for (auto w : rootArray) {
       if (!w.isObject()) continue;
@@ -543,17 +563,19 @@ void Hyprland::queryWorkspaces() {
 
       if (id == -1) continue;
 
-      auto it = std::ranges::find_if(
-          workspaces, [&id](workspaces::WorkspaceHandle *handle) {
+      auto it =
+          std::ranges::find_if(workspaces, [&id](WorkspaceInstance *handle) {
             if (handle->coordinates().size() == 0) return false;
             return std::cmp_equal(handle->coordinates().at(0), id);
           });
 
       if (it == workspaces.end()) continue;
 
+      WorkspaceInstance *instance = *it;
+
       auto address = workspace.value("address").toString();
 
-      auto wData = (*it)->getData<HyprWorkspaceData>();
+      auto wData = (instance)->getData<HyprWorkspaceData>();
       if (!wData) {
         qCFatal(NS_LOG_HYPRLAND)
             << "Unable to cast workspace data to HyprWorkspaceData!";
@@ -568,14 +590,33 @@ void Hyprland::queryWorkspaces() {
       auto lastWindowAddress =
           workspace.value("lastWindow").toString().toLongLong(&ok, 16);
       if (ok) {
-        wData->bindableLastWindowAddress().setValue(lastWindowAddress);
+        auto inst = m_addressMap.find(lastWindowAddress);
+        if (inst != m_addressMap.end()) {
+          instance->toplevels()->moveToTop(inst.value());
+        }
       }
     }
   };
+
+  m_hyprctl->call(this, "j/workspaces", cb);
+}
+
+void Hyprland::onActiveWindowEvent(quint64 address) {
+  auto it = m_addressMap.find(address);
+
+  if (it == m_addressMap.end()) {
+    qCDebug(NS_LOG_HYPRLAND) << "Toplevel address" << address
+                             << "was activated, but it is not mapped.";
+    return;
+  }
+
+  emit it.value()->focused();
 }
 
 void Hyprland::onOpenWindowEvent(quint64 address, const QByteArray &workspace) {
   auto onMapFailed = [this, &address, &workspace] {
+    qCDebug(NS_LOG_HYPRLAND)
+        << "Unable to map toplevel, adding to pending." << address << workspace;
     m_pendingWindowAssignments.emplace_back(OpenWindowAssignment{
         .windowAddress    = address,
         .workspaceAddress = QString::fromUtf8(workspace)});
@@ -592,6 +633,9 @@ void Hyprland::onOpenWindowEvent(quint64 address, const QByteArray &workspace) {
     onMapFailed();
     return;
   }
+
+  qCDebug(NS_LOG_HYPRLAND) << "Received windowopen event, mapped to"
+                           << it.value() << wpit.value();
 
   auto attached = it.value()->getData<HyprToplevel>();
   attached->setWorkspaceAddress(workspace);

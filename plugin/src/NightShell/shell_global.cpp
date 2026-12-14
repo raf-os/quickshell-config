@@ -63,6 +63,11 @@ GlobalWorkspaceModel *ShellGlobal::globalWorkspaces() { return m_workspaces; }
 
 GlobalToplevelModel *ShellGlobal::globalToplevels() { return m_toplevels; }
 
+bool ShellGlobal::canShowRecentToplevel() const {
+  return m_compositor->hasSupportFor(
+      wayland::CompositorFeatureSupport::ToplevelFocusNotify);
+}
+
 ns::wayland::workspaces::WorkspaceManager *ShellGlobal::workspaceManager() {
   if (!m_workspaceManager) {
     m_workspaceManager =

@@ -1,8 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
-#include <type_traits>
 
 #include <QList>
 #include <QObject>
@@ -10,7 +8,6 @@
 #include <QtQmlIntegration>
 
 #include "compositor_support.h"
-#include "iworkspace_data.h"
 #include "ns_wayland_workspaces_export.h"
 #include "qwayland-ext-workspace-v1.h"
 #include "workspace_enums.h"
@@ -46,37 +43,21 @@ public:
   void ext_workspace_handle_v1_capabilities(uint32_t capabilities) override;
   void ext_workspace_handle_v1_removed() override;
 
-  [[nodiscard]] bool              hasData() const;
-  [[nodiscard]] QObject          *data();
   [[nodiscard]] ICompositorSpecs *compositorSpecs() const;
 
   [[nodiscard]] QList<::wl_output *> outputs() const;
   void                               clearOutputs();
   void                               appendOutput(::wl_output *output);
 
-  template <typename T>
-    requires std::is_base_of_v<IWorkspaceData, T>
-  T *getData() {
-    if (!m_data) {
-      m_data = std::make_unique<T>();
-      emit attachedData();
-    }
-    T *cast = qobject_cast<T *>(m_data.get());
-    if (!cast) return nullptr;
-    return cast;
-  }
-
 signals:
   void outputsChanged(); // manually emitted
   void activateRequested();
-  void attachedData();
   void destroying();
 
 private:
   CompositorData *m_compositorData;
 
-  std::unique_ptr<QObject> m_data = nullptr;
-  QList<::wl_output *>     m_outputs;
+  QList<::wl_output *> m_outputs;
 
   QString                      m_id;
   QString                      m_name;

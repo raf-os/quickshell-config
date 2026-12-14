@@ -51,6 +51,8 @@ class ShellGlobal : public QObject {
       ns::GlobalWorkspaceModel *workspaces READ globalWorkspaces CONSTANT)
   Q_PROPERTY(ns::GlobalToplevelModel *toplevels READ globalToplevels CONSTANT)
 
+  Q_PROPERTY(bool canShowRecentToplevel READ canShowRecentToplevel CONSTANT)
+
 public:
   explicit ShellGlobal(const ShellGlobalDependencies &dependencies,
                        QGuiApplication *app, QObject *parent = nullptr);
@@ -65,6 +67,8 @@ public:
 
   GlobalWorkspaceModel *globalWorkspaces();
   GlobalToplevelModel  *globalToplevels();
+
+  [[nodiscard]] bool canShowRecentToplevel() const;
 
   ns::wayland::workspaces::WorkspaceManager *workspaceManager();
   ns::wayland::toplevels::ToplevelManager   *toplevelManager();

@@ -2,7 +2,11 @@
 
 namespace ns::wayland::hyprland {
 HyprToplevelMappingManager::HyprToplevelMappingManager(QObject *parent)
-    : QWaylandClientExtensionTemplate(1, parent) {}
+    : QWaylandClientExtensionTemplate(1, parent) {
+  if (!isInitialized()) {
+    initialize();
+  }
+}
 
 HyprToplevelMappingManager::~HyprToplevelMappingManager() = default;
 

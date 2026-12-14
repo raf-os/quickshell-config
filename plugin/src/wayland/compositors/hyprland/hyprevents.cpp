@@ -15,8 +15,8 @@ static QList<QByteArrayView> split_args(QByteArrayView args) {
     auto i = args.indexOf(',', idx);
     if (i == -1) break;
 
-    _args.append(args.sliced(idx, i));
-    idx += i + 1;
+    _args.append(args.sliced(idx, i - idx));
+    idx = i + 1;
   }
 
   return _args;
@@ -75,7 +75,7 @@ void HyprEvents::parseBuffer() {
     const auto     newLine = m_buffer.indexOf('\n');
     QByteArrayView bv      = m_buffer;
 
-    bv.slice(newLine);
+    bv.slice(0, newLine);
     bv = bv.trimmed();
 
     if (bv.isEmpty()) {
@@ -89,7 +89,7 @@ void HyprEvents::parseBuffer() {
       continue;
     }
 
-    QByteArrayView event = bv.sliced(separatorIdx).trimmed();
+    QByteArrayView event = bv.sliced(0, separatorIdx).trimmed();
     QByteArrayView data  = bv.sliced(separatorIdx + 2).trimmed();
 
     dispatchEvent(event, data);
@@ -119,28 +119,28 @@ void HyprEvents::dispatchEvent(QByteArrayView event, QByteArrayView data) {
     if (isOk) {
       emit activeWindowChanged(addr);
     }
-  } else if (event == "createworkspace") {
-    emit workspaceCreated();
-  } else if (event == "destroyworkspace") {
-    emit workspaceDestroyed(data.toByteArray());
-  } else if (event == "moveworkspace") {
-    auto separatorIdx = data.indexOf(',');
-    if (separatorIdx == -1) return;
-
-    auto    addr  = data.sliced(0, separatorIdx).toByteArray();
-    QString mName = data.sliced(separatorIdx).toByteArray();
-
-    emit workspaceMoved(addr, mName);
-  } else if (event == "renameworkspace") {
-    auto args = split_args(data);
-    if (args.size() != 2) return;
-
-    auto    addr = args.at(0).toByteArray();
-    QString name = args.at(1).toByteArray();
-
-    emit workspaceRenamed(addr, name);
-  } else if (event == "workspace") {
-    emit userWorkspaceChanged(data.toByteArray());
+    // } else if (event == "createworkspace") {
+    //   emit workspaceCreated();
+    // } else if (event == "destroyworkspace") {
+    //   emit workspaceDestroyed(data.toByteArray());
+    // } else if (event == "moveworkspace") {
+    //   auto separatorIdx = data.indexOf(',');
+    //   if (separatorIdx == -1) return;
+    //
+    //   auto    addr  = data.sliced(0, separatorIdx).toByteArray();
+    //   QString mName = data.sliced(separatorIdx).toByteArray();
+    //
+    //   emit workspaceMoved(addr, mName);
+    // } else if (event == "renameworkspace") {
+    //   auto args = split_args(data);
+    //   if (args.size() != 2) return;
+    //
+    //   auto    addr = args.at(0).toByteArray();
+    //   QString name = args.at(1).toByteArray();
+    //
+    //   emit workspaceRenamed(addr, name);
+    // } else if (event == "workspace") {
+    //   emit userWorkspaceChanged(data.toByteArray());
   } else if (event == "movewindow") {
     auto args = split_args(data);
 
@@ -177,7 +177,7 @@ void HyprEvents::dispatchEvent(QByteArrayView event, QByteArrayView data) {
     if (args.size() < 1) return;
 
     bool ok      = false;
-    bool winAddr = args.at(0).toULongLong(&ok, 16);
+    auto winAddr = args.at(0).toULongLong(&ok, 16);
 
     if (!ok) return;
 
@@ -186,7 +186,7 @@ void HyprEvents::dispatchEvent(QByteArrayView event, QByteArrayView data) {
     emit windowOpened(winAddr, wpAddr);
   } else if (event == "closewindow") {
     bool ok      = false;
-    bool winAddr = data.toULongLong(&ok, 16);
+    auto winAddr = data.toULongLong(&ok, 16);
 
     if (!ok) return;
 

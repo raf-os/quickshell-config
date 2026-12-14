@@ -13,11 +13,6 @@ class IWorkspaceData {
 public:
   virtual ~IWorkspaceData() = default;
 
-  [[nodiscard]] virtual constexpr wayland::CompositorSupport
-  compositorId() const {
-    return wayland::CompositorSupport::None;
-  };
-
   [[nodiscard]] virtual QObject *qobject()                  = 0;
   [[nodiscard]] virtual int      propCount() const          = 0;
   [[nodiscard]] virtual QVariant varAt(qsizetype idx) const = 0;

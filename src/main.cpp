@@ -112,7 +112,6 @@ int main(int argc, char *argv[]) {
 
   ns::wayland::hyprland::Hyprland hyprland{
       {.shellGlobal                 = &shellGlobalSingleton,
-       .workspaceManager            = &workspaceManager,
        .keyboardLayoutXMLSerializer = &keyboardLayoutXMLSerializer,
        .gamemodeService             = &gamemodeService},
       &app

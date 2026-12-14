@@ -14,6 +14,7 @@
 #include <QtQmlIntegration>
 
 #include "hypr_configs.h"
+#include "hypr_toplevel.h"
 #include "hyprctl.h"
 #include "hyprevents.h"
 #include "toplevel_instance.h"
@@ -46,9 +47,7 @@ namespace ns::wayland::hyprland {
 class HyprToplevelMappingManager;
 
 struct HyprlandDependencies {
-  ns::ShellGlobal                           *shellGlobal              = nullptr;
-  ns::wayland::workspaces::WorkspaceManager *workspaceManager         = nullptr;
-  ns::wayland::toplevels::ToplevelManager   *toplevelManager          = nullptr;
+  ns::ShellGlobal                        *shellGlobal                 = nullptr;
   ns::utils::KeyboardLayoutXMLSerializer *keyboardLayoutXMLSerializer = nullptr;
   ns::services::Gamemode                 *gamemodeService             = nullptr;
 };
@@ -104,8 +103,8 @@ private slots:
   void onWorkspacesCleared();
 
   void onToplevelAdded(qsizetype idx);
-  void onToplevelRemoved(qsizetype idx);
-  void onToplevelAddressed(quint64 address);
+  void onToplevelRemoved(ToplevelInstance *instance);
+  void onToplevelAddressed(HyprToplevel *inst, quint64 address);
 
   void onGamemodeStateChanged();
 
@@ -113,6 +112,7 @@ private slots:
   void queryMonitors();
   void queryWorkspaces();
 
+  void onActiveWindowEvent(quint64 address);
   void onOpenWindowEvent(quint64 address, const QByteArray &workspace);
   void onCloseWindowEvent(quint64 address);
 

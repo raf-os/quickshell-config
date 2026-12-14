@@ -33,11 +33,11 @@ signals:
   void activeWindowChanged(quint64 address);
   void windowOpened(quint64 address, QByteArray workspaceAddress);
   void windowClosed(quint64 address);
-  void workspaceCreated();
-  void workspaceDestroyed(QByteArray workspaceAddress);
-  void workspaceMoved(QByteArray workspaceAddress, QString monitorName);
-  void workspaceRenamed(QByteArray workspaceAddress, QString workspaceName);
-  void userWorkspaceChanged(QByteArray workspaceAddress);
+  // void workspaceCreated();
+  // void workspaceDestroyed(QByteArray workspaceAddress);
+  // void workspaceMoved(QByteArray workspaceAddress, QString monitorName);
+  // void workspaceRenamed(QByteArray workspaceAddress, QString workspaceName);
+  // void userWorkspaceChanged(QByteArray workspaceAddress);
   void windowMoved(quint64 address, QByteArray workspaceAddress);
   void windowFullscreen();
   void monitorFocused(QString monitorName, QByteArray workspaceAddress);
