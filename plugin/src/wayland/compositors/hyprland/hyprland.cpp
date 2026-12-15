@@ -16,6 +16,7 @@
 #include <QtEnvironmentVariables>
 
 #include "gamemode.h"
+#include "global_workspaces.h"
 #include "hypr_monitor.h"
 #include "hypr_toplevel.h"
 #include "hypr_toplevel_manager.h"
@@ -78,6 +79,8 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
                    &HyprConfigs::queryConfigs);
   QObject::connect(m_events, &HyprEvents::keyboardLayoutChanged, m_hyprConfigs,
                    &HyprConfigs::onActiveLayoutChanged);
+  QObject::connect(m_events, &HyprEvents::activeWindowChanged, this,
+                   &Hyprland::onActiveWindowEvent);
 
   QObject::connect(m_events, &HyprEvents::windowOpened, this,
                    &Hyprland::onOpenWindowEvent);
@@ -93,6 +96,20 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
     QObject::connect(d->shellGlobal, &ShellGlobal::screensChanged, this,
                      &Hyprland::queryMonitors);
 
+    if (d->hyprToplevelManager) {
+      const auto toplevelModel = d->shellGlobal->globalToplevels();
+      for (auto i = 0; i < toplevelModel->size(); i++) {
+        onToplevelAdded(i);
+      }
+
+      QObject::connect(toplevelModel, &AbstractToplevelModel::toplevelAdded,
+                       this, &Hyprland::onToplevelAdded);
+      QObject::connect(toplevelModel, &AbstractToplevelModel::toplevelRemoved,
+                       this, &Hyprland::onToplevelRemoved);
+
+      queryClients();
+    }
+
     auto workspaces = d->shellGlobal->globalWorkspaces();
     if (workspaces) {
       for (auto &workspace : workspaces->values()) {
@@ -107,20 +124,6 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
                        &Hyprland::onWorkspacesCleared);
 
       queryWorkspaces();
-    }
-
-    if (d->hyprToplevelManager) {
-      const auto toplevelModel = d->shellGlobal->globalToplevels();
-      for (auto i = 0; i < toplevelModel->size(); i++) {
-        onToplevelAdded(i);
-      }
-
-      QObject::connect(toplevelModel, &AbstractToplevelModel::toplevelAdded,
-                       this, &Hyprland::onToplevelAdded);
-      QObject::connect(toplevelModel, &AbstractToplevelModel::toplevelRemoved,
-                       this, &Hyprland::onToplevelRemoved);
-
-      queryClients();
     }
   }
 
@@ -240,6 +243,7 @@ void Hyprland::onWorkspaceRenamed() {
   const auto key = m_workspaceMap.key(instance);
 
   if (key.isEmpty()) {
+    qCDebug(NS_LOG_HYPRLAND) << m_workspaceMap;
     qCWarning(NS_LOG_HYPRLAND)
         << "Workspace has been renamed, yet it was not part of the lookup "
            "table. Adding it to table.";
@@ -308,6 +312,7 @@ void Hyprland::onToplevelAddressed(HyprToplevel *inst, quint64 address) {
       if (wpit != m_workspaceMap.end()) {
         inst->setWorkspaceAddress(oit->workspaceAddress);
         wpit.value()->attachToplevel(toplevel);
+
         m_pendingWindowAssignments.erase(oit);
 
         qCDebug(NS_LOG_HYPRLAND)
@@ -588,8 +593,9 @@ void Hyprland::queryWorkspaces() {
 
       bool ok = false;
       auto lastWindowAddress =
-          workspace.value("lastWindow").toString().toLongLong(&ok, 16);
+          workspace.value("lastwindow").toString().toLongLong(&ok, 16);
       if (ok) {
+        wData->bindableLastWindowAddress().setValue(lastWindowAddress);
         auto inst = m_addressMap.find(lastWindowAddress);
         if (inst != m_addressMap.end()) {
           instance->toplevels()->moveToTop(inst.value());
@@ -640,6 +646,12 @@ void Hyprland::onOpenWindowEvent(quint64 address, const QByteArray &workspace) {
   auto attached = it.value()->getData<HyprToplevel>();
   attached->setWorkspaceAddress(workspace);
   wpit.value()->attachToplevel(it.value());
+
+  if (auto data = wpit.value()->getData<HyprWorkspaceData>()) {
+    if (data->bindableLastWindowAddress().value() == address) {
+      emit it.value()->focused();
+    }
+  }
 }
 
 void Hyprland::onCloseWindowEvent(quint64 address) {

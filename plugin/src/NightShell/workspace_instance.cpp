@@ -2,6 +2,7 @@
 
 #include <QScopedPropertyUpdateGroup>
 
+#include "screen_info.h"
 #include "toplevel_instance.h"
 #include "workspace_handle.h"
 
@@ -10,8 +11,8 @@ WorkspaceInstance::WorkspaceInstance(handle_t *handle, QObject *parent)
     : QObject(parent), m_handle(handle) {
   QObject::connect(handle, &QObject::destroyed, this,
                    &WorkspaceInstance::deleteLater);
-  QObject::connect(handle, &handle_t::outputsChanged, this,
-                   &WorkspaceInstance::screensChanged);
+  // QObject::connect(handle, &handle_t::outputsChanged, this,
+  //                  &WorkspaceInstance::screensChanged);
 }
 
 void WorkspaceInstance::activate() { m_handle->requestActive(); }
@@ -63,6 +64,8 @@ void WorkspaceInstance::detachToplevel(ToplevelInstance *instance) {
 void WorkspaceInstance::clearToplevels() { m_toplevels.clearToplevels(); };
 
 void WorkspaceInstance::atomicUpdate() {
+  if (!m_handle) return;
+
   QScopedPropertyUpdateGroup scope;
 
   b_id       = m_handle->id();

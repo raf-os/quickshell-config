@@ -1,20 +1,30 @@
 #include "active_toplevel_viewer.h"
 
+#include <algorithm>
+
+#include <QMetaObject>
+#include <QTimer>
+
 #include "compositor_support.h"
 
 namespace ns {
+static constexpr int CREATION_DEBOUNCE_INTERVAL = 100;
+
 ActiveToplevelViewer::ActiveToplevelViewer(QObject *parent) : QObject(parent) {}
 
 void ActiveToplevelViewer::componentComplete() {
-  if (!m_shellGlobal) return;
-
-  if (!m_workspace && m_toplevelPerWorkspace) {
-    if (m_model) {
-      QObject::disconnect(m_model, nullptr, this, nullptr);
+  // Toplevel data arrives at unpredictable intervals, so we wait a small amount
+  // of time to let things settle and prevent the UI to flash several different
+  // values
+  QTimer::singleShot(CREATION_DEBOUNCE_INTERVAL, this, [this] {
+    m_completed = true;
+    emit readyChanged();
+    if (m_toplevelModel && m_toplevelModel->size() > 0) {
+      onModelToplevelCreated(m_toplevelModel->size() - 1);
     }
-    m_model = m_shellGlobal->globalToplevels();
-    connectToModel(m_model);
-  }
+  });
+
+  if (!m_shellGlobal) return;
 }
 
 ShellGlobal *ActiveToplevelViewer::shellGlobal() { return m_shellGlobal; }
@@ -22,8 +32,10 @@ ShellGlobal *ActiveToplevelViewer::shellGlobal() { return m_shellGlobal; }
 void ActiveToplevelViewer::setShellGlobal(ShellGlobal *value) {
   if (m_shellGlobal == value) return;
 
+  m_shellGlobal = value;
+
   if (value) {
-    auto cData            = m_shellGlobal->compositor();
+    auto cData            = value->compositor();
     m_toplevelFocusNotify = cData->hasSupportFor(
         wayland::CompositorFeatureSupport::ToplevelFocusNotify);
 
@@ -35,79 +47,94 @@ void ActiveToplevelViewer::setShellGlobal(ShellGlobal *value) {
     if (!m_toplevelFocusNotify) {
       // absolutely nothing can be done
     } else if (!m_toplevelPerWorkspace) {
-      if (m_model) {
-        QObject::disconnect(m_model, nullptr, this, nullptr);
+      connectToModel(value->globalToplevels());
+    } else if (m_toplevelPerWorkspace && m_workspaceModel) {
+      if (m_workspaceModel && !m_initialized && value) {
+        QObject::connect(value->globalWorkspaces(),
+                         &GlobalWorkspaceModel::atomicUpdate, this,
+                         &ActiveToplevelViewer::onAtomicUpdate);
+        m_initialized = true;
+        onAtomicUpdate();
       }
-      m_model = value->globalToplevels();
-    } else if (m_toplevelPerWorkspace && m_workspace) {
-      if (m_model) {
-        QObject::disconnect(m_model, nullptr, this, nullptr);
-      }
-      m_model = m_workspace->toplevels();
-    }
-
-    if (m_model) {
-      connectToModel(m_model);
     }
   }
 
-  m_shellGlobal = value;
   emit shellGlobalChanged();
 }
 
-WorkspaceInstance *ActiveToplevelViewer::workspace() { return m_workspace; }
+WorkspaceModel *ActiveToplevelViewer::model() { return m_workspaceModel; }
 
-void ActiveToplevelViewer::setWorkspace(WorkspaceInstance *value) {
-  if (m_workspace == value) return;
+void ActiveToplevelViewer::setModel(WorkspaceModel *value) {
+  if (m_workspaceModel == value) return;
 
-  if (value && m_toplevelPerWorkspace && m_shellGlobal) {
-    m_model = value->toplevels();
+  m_workspaceModel = value;
+  emit modelChanged();
 
-    if (m_model) {
-      connectToModel(m_model);
-    }
-  } else if (!value && m_shellGlobal && m_toplevelFocusNotify) {
-    m_model = m_shellGlobal->globalToplevels();
-    connectToModel(m_model);
+  if (m_shellGlobal && m_workspaceModel && m_toplevelPerWorkspace) {
+    QObject::connect(m_shellGlobal->globalWorkspaces(),
+                     &GlobalWorkspaceModel::atomicUpdate, this,
+                     &ActiveToplevelViewer::onAtomicUpdate);
+    m_initialized = true;
+    onAtomicUpdate();
   }
-
-  m_workspace = value;
-  emit workspaceChanged();
 }
+
+bool ActiveToplevelViewer::ready() const { return m_completed; }
 
 ToplevelInstance *ActiveToplevelViewer::toplevel() { return m_toplevel.get(); }
 
+void ActiveToplevelViewer::onAtomicUpdate() {
+  const auto workspaces = m_workspaceModel->values();
+
+  auto it = std::ranges::find_if(workspaces, [](WorkspaceInstance *instance) {
+    return instance->isActive();
+  });
+
+  if (it == workspaces.end()) {
+    if (m_toplevelModel) {
+      QObject::disconnect(m_toplevelModel, nullptr, this, nullptr);
+    }
+    m_toplevelModel = nullptr;
+  } else {
+    connectToModel((*it)->toplevels());
+  }
+}
+
 void ActiveToplevelViewer::onToplevelDestroyed() {
-  if (!m_model || m_model->size() == 0) {
-    m_toplevel = nullptr;
-    emit toplevelChanged();
+  if (!m_toplevelModel || m_toplevelModel->size() == 0) {
+    setToplevel(nullptr);
     return;
   }
 
-  setToplevel(m_model->valueAt(0));
+  setToplevel(m_toplevelModel->valueAt(0));
 }
 
 void ActiveToplevelViewer::onModelToplevelCreated(qsizetype idx) {
-  setToplevel(m_model->valueAt(idx));
+  if (!m_completed) return;
+  setToplevel(m_toplevelModel->valueAt(idx));
 }
 
 void ActiveToplevelViewer::onModelToplevelRemoved(ToplevelInstance *instance) {
-
   if (instance == m_toplevel.get()) {
-    if (m_model->size() == 0) setToplevel(nullptr);
-    else setToplevel(m_model->valueAt(0));
+    if (m_toplevelModel->size() == 0) setToplevel(nullptr);
+    else setToplevel(m_toplevelModel->valueAt(0));
   }
 }
 
 void ActiveToplevelViewer::onModelToplevelMoved(qsizetype from, qsizetype to) {
-  Q_UNUSED(from)
-
   if (to > 0) return;
-
-  setToplevel(m_model->valueAt(0));
+  setToplevel(m_toplevelModel->valueAt(0));
 }
 
 void ActiveToplevelViewer::connectToModel(AbstractToplevelModel *model) {
+  if (!m_shellGlobal) return;
+  if (model == m_toplevelModel.get()) return;
+
+  if (m_toplevelModel) {
+    QObject::disconnect(m_toplevelModel, nullptr, this, nullptr);
+  }
+
+  m_toplevelModel = model;
   if (!model) return;
 
   QObject::connect(model, &AbstractToplevelModel::toplevelAdded, this,
@@ -117,13 +144,23 @@ void ActiveToplevelViewer::connectToModel(AbstractToplevelModel *model) {
   QObject::connect(model, &AbstractToplevelModel::toplevelMoved, this,
                    &ActiveToplevelViewer::onModelToplevelMoved);
 
+  if (m_toplevelPerWorkspace) {
+    auto globalModel = m_shellGlobal->globalWorkspaces();
+    if (globalModel) {
+      QObject::connect(globalModel, &GlobalWorkspaceModel::atomicUpdate, this,
+                       &ActiveToplevelViewer::onAtomicUpdate);
+    }
+  }
+
   if (model->size() > 0) {
     setToplevel(model->valueAt(0));
+  } else {
+    setToplevel(nullptr);
   }
 }
 
 void ActiveToplevelViewer::setToplevel(ToplevelInstance *toplevel) {
-  if (m_toplevel == toplevel) return;
+  if (m_toplevel.get() == toplevel) return;
 
   if (m_toplevel) {
     QObject::disconnect(m_toplevel, nullptr, this, nullptr);

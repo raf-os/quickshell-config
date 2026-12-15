@@ -5,6 +5,8 @@ find_package(
     Core
     Gui
     Qml
+    Xml
+    Svg
     Quick
     Network
     DBus
@@ -21,6 +23,7 @@ qt6_add_executable(nightshell main.cpp)
 
 add_subdirectory(build-info)
 add_subdirectory(common)
+add_subdirectory(iconprovider)
 add_subdirectory(crash)
 add_subdirectory(services)
 add_subdirectory(wayland)
@@ -50,6 +53,7 @@ target_link_libraries(
     ns_wl_hyprland
     ns_wl_hyprlandplugin
     ns_build_info
+    ns_icon_provider
 )
 
 if(DEVMODE)

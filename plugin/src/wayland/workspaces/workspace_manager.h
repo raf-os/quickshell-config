@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QList>
-#include <QMap>
 #include <QObject>
 #include <QtWaylandClient>
 
@@ -40,7 +39,6 @@ signals:
   void workspacesAdded(const QList<WorkspaceHandle *> &newWorkspaces);
   void workspaceRemoved(WorkspaceHandle *workspace);
   void workspacesCleared();
-  void workspaceGroupsChanged();
   void atomicUpdate();
 
 private slots:

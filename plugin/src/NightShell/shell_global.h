@@ -7,14 +7,15 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QScreen>
+#include <QStringView>
+#include <QUrl>
 #include <QtQmlIntegration>
 
 #include "compositor_support.h"
+#include "global_workspaces.h"
 #include "screen_info.h"
 #include "toplevel_model.h"
-#include "workspace_model.h"
 
-// Forward decls to speed up compilation
 namespace ns::wayland {
 namespace workspaces {
 class WorkspaceManager;
@@ -55,11 +56,17 @@ class ShellGlobal : public QObject {
 
 public:
   explicit ShellGlobal(const ShellGlobalDependencies &dependencies,
-                       QGuiApplication *app, QObject *parent = nullptr);
+                       QStringView iconProviderPrefix, QGuiApplication *app,
+                       QObject *parent = nullptr);
   ~ShellGlobal() override;
   Q_DISABLE_COPY_MOVE(ShellGlobal)
 
   static ShellGlobal *instance();
+
+  [[nodiscard]] Q_INVOKABLE QString
+  urlForSystemIcon(const QString &iconName, const QString &iconPath = {}) const;
+  [[nodiscard]] Q_INVOKABLE QString
+  urlForShellIcon(const QString &iconName) const;
 
   [[nodiscard]] QList<ScreenInfo *>            screens() const;
   [[nodiscard]] ns::wayland::CompositorData   *compositor();
@@ -83,6 +90,8 @@ private slots:
 
 private:
   QGuiApplication *m_app;
+
+  const QString m_iconProviderPrefix;
 
   GlobalWorkspaceModel *m_workspaces = nullptr;
   GlobalToplevelModel  *m_toplevels  = nullptr;

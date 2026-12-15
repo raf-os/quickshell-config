@@ -10,6 +10,7 @@
 #include "toplevel_instance.h"
 #include "toplevel_model.h"
 #include "workspace_instance.h"
+#include "workspace_model.h"
 
 namespace ns {
 class ActiveToplevelViewer : public QObject, public QQmlParserStatus {
@@ -19,8 +20,9 @@ class ActiveToplevelViewer : public QObject, public QQmlParserStatus {
 
   Q_PROPERTY(ns::ShellGlobal *shellGlobal READ shellGlobal WRITE setShellGlobal
                  NOTIFY shellGlobalChanged REQUIRED)
-  Q_PROPERTY(ns::WorkspaceInstance *workspace READ workspace WRITE setWorkspace
-                 NOTIFY workspaceChanged REQUIRED)
+  Q_PROPERTY(ns::WorkspaceModel *model READ model WRITE setModel NOTIFY
+                 modelChanged REQUIRED)
+  Q_PROPERTY(bool ready READ ready NOTIFY readyChanged)
   Q_PROPERTY(
       ns::ToplevelInstance *toplevel READ toplevel NOTIFY toplevelChanged)
 
@@ -31,19 +33,23 @@ public:
 
   void componentComplete() override;
 
-  ShellGlobal       *shellGlobal();
-  void               setShellGlobal(ShellGlobal *value);
-  WorkspaceInstance *workspace();
-  void               setWorkspace(WorkspaceInstance *value);
+  ShellGlobal    *shellGlobal();
+  void            setShellGlobal(ShellGlobal *value);
+  WorkspaceModel *model();
+  void            setModel(WorkspaceModel *value);
+
+  [[nodiscard]] bool ready() const;
 
   [[nodiscard]] ToplevelInstance *toplevel();
 
 signals:
+  void readyChanged();
   void shellGlobalChanged();
-  void workspaceChanged();
+  void modelChanged();
   void toplevelChanged();
 
 private slots:
+  void onAtomicUpdate();
   void onToplevelDestroyed();
   void onModelToplevelCreated(qsizetype idx);
   void onModelToplevelRemoved(ToplevelInstance *instance);
@@ -55,11 +61,14 @@ private:
 
   bool         m_toplevelPerWorkspace = false;
   bool         m_toplevelFocusNotify  = false;
+  bool         m_initialized          = false;
+  bool         m_completed            = false;
   ShellGlobal *m_shellGlobal          = nullptr;
 
-  QPointer<WorkspaceInstance> m_workspace = nullptr;
-  QPointer<ToplevelInstance>  m_toplevel  = nullptr;
+  QPointer<WorkspaceModel>    m_workspaceModel = nullptr;
+  QPointer<WorkspaceInstance> m_workspace      = nullptr;
+  QPointer<ToplevelInstance>  m_toplevel       = nullptr;
 
-  QPointer<AbstractToplevelModel> m_model = nullptr;
+  QPointer<AbstractToplevelModel> m_toplevelModel = nullptr;
 };
 } // namespace ns

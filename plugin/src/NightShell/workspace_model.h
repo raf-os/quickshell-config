@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include <QAbstractListModel>
 #include <QByteArray>
@@ -10,16 +11,10 @@
 #include <QQmlParserStatus>
 #include <QtQmlIntegration>
 
-#include "screen_info.h"
 #include "workspace_enums.h"
 #include "workspace_instance.h"
 
 namespace ns {
-namespace wayland::workspaces {
-class WorkspaceHandle;
-class WorkspaceManager;
-} // namespace wayland::workspaces
-
 namespace QmlWorkspaceCapabilities {
 Q_NAMESPACE
 QML_NAMED_ELEMENT(WorkspaceCapabilities)
@@ -32,13 +27,6 @@ QML_NAMED_ELEMENT(WorkspaceState)
 QML_FOREIGN_NAMESPACE(ns::WorkspaceState)
 }; // namespace QmlWorkspaceState
 
-// struct QmlWorkspaceHandle {
-//   Q_GADGET
-//   QML_FOREIGN(ns::wayland::workspaces::WorkspaceHandle)
-//   QML_NAMED_ELEMENT(WorkspaceInstance)
-//   QML_UNCREATABLE("")
-// };
-
 namespace WorkspacePropChange {
 enum Flag { None = 0, Screens = 1 << 0 };
 
@@ -47,7 +35,6 @@ Q_DECLARE_OPERATORS_FOR_FLAGS(Flags)
 }; // namespace WorkspacePropChange
 
 class AbstractToplevelModel;
-class WorkspaceModelPrivate;
 
 class WorkspaceSortererBase : public QObject {
   Q_OBJECT
@@ -79,40 +66,6 @@ private:
   SortOrder m_order = SortOrder::Ascending;
 };
 
-class WorkspaceSortererAlphabetical : public WorkspaceSortererBase {
-  Q_OBJECT
-  QML_ELEMENT
-
-  Q_PROPERTY(SortRole role READ role WRITE setRole NOTIFY roleChanged)
-
-public:
-  enum SortRole { Id, Name };
-  Q_ENUM(SortRole)
-
-  [[nodiscard]] SortRole role() const { return m_role; }
-
-  void setRole(SortRole value) {
-    if (m_role == value) return;
-    m_role = value;
-    emit methodChanged();
-  }
-
-  bool compare(WorkspaceInstance *lhs, WorkspaceInstance *rhs) const override {
-    bool cmp = false;
-    switch (m_role) {
-    case Id:   cmp = lhs->id().localeAwareCompare(rhs->id()) < 0; break;
-    case Name: cmp = lhs->name().localeAwareCompare(rhs->name()) < 0; break;
-    }
-    return (order() == WorkspaceSortererBase::Ascending) ? cmp : !cmp;
-  }
-
-signals:
-  void roleChanged(); // dummy signal
-
-private:
-  SortRole m_role = SortRole::Id;
-};
-
 class WorkspaceFiltererBase : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -129,55 +82,32 @@ signals:
   void filterChanged();
 };
 
-class WorkspaceFilterScreen : public WorkspaceFiltererBase {
-  Q_OBJECT
-  QML_ELEMENT
-
-  Q_PROPERTY(
-      ns::ScreenInfo *screen READ screen WRITE setScreen NOTIFY screenChanged)
-
-public:
-  bool shouldFilter(WorkspaceInstance *instance) const override {
-    return !instance->screens().contains(m_screen);
-  }
-
-  [[nodiscard]] WorkspacePropChange::Flags listeners() const override {
-    return WorkspacePropChange::Screens;
-  }
-
-  [[nodiscard]] ns::ScreenInfo *screen() const { return m_screen; }
-
-  void setScreen(ns::ScreenInfo *screen) {
-    if (m_screen == screen) return;
-    m_screen = screen;
-    emit filterChanged();
-  }
-
-signals:
-  void screenChanged(); // dummy signal
-
-private:
-  ScreenInfo *m_screen = nullptr;
-};
-
 // Main model
 class WorkspaceModel : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("")
 
-public:
-  using handle_t = ns::wayland::workspaces::WorkspaceHandle;
+  Q_PROPERTY(qsizetype size READ size NOTIFY valuesChanged)
+  Q_PROPERTY(QQmlListProperty<ns::WorkspaceInstance> values READ qmlValues
+                 NOTIFY valuesChanged)
 
+public:
   explicit WorkspaceModel(QObject *parent = nullptr);
 
   [[nodiscard]] QList<WorkspaceInstance *> values() const;
 
+  [[nodiscard]] qsizetype                           size() const;
+  [[nodiscard]] QQmlListProperty<WorkspaceInstance> qmlValues();
+
+  void removeIf(const std::function<bool(WorkspaceInstance *)> &fn);
+
 public slots:
-  void addWorkspace(handle_t *workspace);
-  void removeWorkspace(handle_t *workspace);
+  void addWorkspace(WorkspaceInstance *instance);
+  void removeWorkspace(WorkspaceInstance *instance);
 
 signals:
+  void valuesChanged();
   void modelReset();
   void workspaceAdded(WorkspaceInstance *instance);
   void workspaceRemoved(WorkspaceInstance *instance);
@@ -185,37 +115,12 @@ signals:
                         WorkspacePropChange::Flag flags);
 
 protected:
-  WorkspaceInstance *addWorkspaceDirect(handle_t *workspace);
-  WorkspaceInstance *removeWorkspaceDirect(handle_t *workspace);
+  void addWorkspaceDirect(WorkspaceInstance *instance) {
+    m_instances.append(instance);
+  }
 
 private:
   QList<WorkspaceInstance *> m_instances;
-};
-
-// Singleton version, provided by ShellGlobal
-class GlobalWorkspaceModel : public WorkspaceModel {
-  Q_OBJECT
-  QML_ELEMENT
-  QML_UNCREATABLE("Provided by ShellGlobal")
-
-public:
-  using manager_t = ns::wayland::workspaces::WorkspaceManager;
-
-  explicit GlobalWorkspaceModel(manager_t *manager, QObject *parent = nullptr);
-
-public slots:
-  void screensChanged(const QList<ScreenInfo *> &screens);
-
-private slots:
-  void onAtomicUpdate();
-  void onWorkspacesAdded(const QList<handle_t *> &workspaces);
-  void onWorkspaceScreensChanged();
-
-private:
-  manager_t          *m_manager = nullptr;
-  QList<ScreenInfo *> m_screens;
-
-  void assignScreensToWorkspace(WorkspaceInstance *instance);
 };
 
 // "Viewer" class

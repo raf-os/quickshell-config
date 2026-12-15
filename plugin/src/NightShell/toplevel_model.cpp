@@ -44,6 +44,7 @@ GlobalToplevelModel::handleMap() const {
 
 void GlobalToplevelModel::onToplevelCreated(handle_t *handle) {
   auto *h = new ToplevelInstance(handle, this);
+  h->onAtomicUpdate();
   AbstractToplevelModel::insertToplevel(h);
   m_handleMap.insert(handle, h);
 }
@@ -81,6 +82,7 @@ QList<ToplevelInstance *> AbstractToplevelModel::values() const {
 
 void AbstractToplevelModel::onToplevelFocused() {
   auto tl = static_cast<ToplevelInstance *>(sender());
+  emit toplevelFocused(tl);
   moveToTop(tl);
 }
 
@@ -111,7 +113,7 @@ void AbstractToplevelModel::clearToplevels() {
 qsizetype AbstractToplevelModel::size() const { return m_toplevels.size(); }
 
 bool AbstractToplevelModel::hasIndex(qsizetype idx) const {
-  return idx > 0 && idx < m_toplevels.size();
+  return idx >= 0 && idx < m_toplevels.size();
 }
 
 void AbstractToplevelModel::moveToplevel(qsizetype from, qsizetype to) {

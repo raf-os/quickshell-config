@@ -57,7 +57,6 @@ void WorkspaceManager::ext_workspace_manager_v1_workspace_group(
 
   _group->init(handle);
   m_groups.append(_group);
-  emit workspaceGroupsChanged();
 }
 
 void WorkspaceManager::ext_workspace_manager_v1_done() {
@@ -69,22 +68,29 @@ void WorkspaceManager::ext_workspace_manager_v1_done() {
     m_stagingWorkspaces.clear();
   }
 
-  for (auto &workspace : m_readyWorkspaces) {
-    workspace->clearOutputs();
+  for (auto &group : m_groups) {
+    group->clearHandles();
 
-    for (auto &group : m_groups) {
-      if (group->workspaces().contains(workspace->object())) {
-        for (auto &output : group->outputs()) {
-          if (!workspace->outputs().contains(output)) {
-            workspace->appendOutput(output);
-          }
-        }
+    QList<WorkspaceHandle *> workspaces;
+    workspaces.reserve(m_readyWorkspaces.size());
+
+    for (auto &handle : group->workspaces()) {
+      auto it = std::ranges::find_if(
+          m_readyWorkspaces,
+          [&handle](WorkspaceHandle *h) { return h->object() == handle; });
+      if (it == m_readyWorkspaces.end()) {
+        qCWarning(NS_LOG_WAYLAND_WORKSPACES)
+            << "Unable to match workspace handle" << static_cast<void *>(handle)
+            << "to any WorkspaceHandles.";
+        continue;
       }
+
+      workspaces.append(*it);
     }
 
-    // Emitted before the final atomic update to avoid race conditions
-    emit workspace->outputsChanged();
+    group->setHandles(workspaces);
   }
+
   emit atomicUpdate();
 }
 
@@ -126,8 +132,7 @@ void WorkspaceManager::onWorkspaceGroupDestroyed() {
 
   if (group) {
     m_groups.removeOne(group);
-    emit workspaceGroupsChanged();
-    this->ext_workspace_manager_v1_done();
+    // this->ext_workspace_manager_v1_done();
   }
 }
 

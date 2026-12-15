@@ -7,10 +7,12 @@ namespace ns {
 static ShellGlobal *s_instance = nullptr;
 
 ShellGlobal::ShellGlobal(const ShellGlobalDependencies &dependencies,
-                         QGuiApplication *app, QObject *parent)
+                         QStringView iconProviderPrefix, QGuiApplication *app,
+                         QObject *parent)
     : QObject(parent), m_app(app), m_compositor(dependencies.compositorData),
       m_workspaceManager(dependencies.workspaceManager),
-      m_toplevelManager(dependencies.toplevelManager) {
+      m_toplevelManager(dependencies.toplevelManager),
+      m_iconProviderPrefix(iconProviderPrefix) {
   if (s_instance) {
     qWarning() << "Attempted to create a ShellGlobal instance, yet one already "
                   "exists.";
@@ -48,6 +50,19 @@ ShellGlobal::ShellGlobal(const ShellGlobalDependencies &dependencies,
 ShellGlobal::~ShellGlobal() { s_instance = nullptr; }
 
 ShellGlobal *ShellGlobal::instance() { return s_instance; }
+
+QString ShellGlobal::urlForSystemIcon(const QString &iconName,
+                                      const QString &iconPath) const {
+  QString url{m_iconProviderPrefix + "://" + iconName};
+  if (!iconPath.isEmpty()) {
+    url.append("?path=" + iconPath);
+  }
+  return url;
+}
+
+QString ShellGlobal::urlForShellIcon(const QString &iconName) const {
+  return QString("%1://%2").arg(m_iconProviderPrefix).arg(iconName);
+}
 
 QList<ScreenInfo *> ShellGlobal::screens() const {
   return m_screenMap.values();

@@ -28,6 +28,8 @@ target_sources(
     screen_info.cpp
     workspace_instance.cpp
     workspace_model.cpp
+    workspace_sort_filter.cpp
+    global_workspaces.cpp
     toplevel_model.cpp
     toplevel_instance.cpp
     windowmask.cpp
@@ -60,5 +62,6 @@ target_link_libraries(
     Qt6::WaylandClient
     Qt6::WaylandClientPrivate
     nightshell_wayland_workspaces
+    nightshell_includes
   PUBLIC ns_wayland_common ns_wl_toplevels
 )

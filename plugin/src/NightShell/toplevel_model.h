@@ -59,6 +59,7 @@ signals:
   void toplevelRemoved(ToplevelInstance *instance);
   void toplevelAboutToMove(qsizetype from, qsizetype to);
   void toplevelMoved(qsizetype from, qsizetype to);
+  void toplevelFocused(ToplevelInstance *instance);
   void modelReset();
   void valuesChanged();
 

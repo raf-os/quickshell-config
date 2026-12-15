@@ -7,6 +7,7 @@
 #include <QtQmlIntegration>
 
 #include "iscreen_data.h"
+#include "workspace_model.h"
 
 namespace ns {
 class ScreenInfo : public QObject {
@@ -19,6 +20,8 @@ class ScreenInfo : public QObject {
   Q_PROPERTY(QString serial READ serial CONSTANT)
 
   Q_PROPERTY(QScreen *screen READ screen CONSTANT)
+
+  Q_PROPERTY(ns::WorkspaceModel *workspaces READ workspaces CONSTANT)
 
 public:
   explicit ScreenInfo(QScreen *screen);
@@ -37,6 +40,11 @@ public:
   // manually cast to wl_output
   [[nodiscard]] void *handle() const;
 
+  void attachWorkspace(WorkspaceInstance *workspace);
+  void detachWorkspace(WorkspaceInstance *workspace);
+
+  [[nodiscard]] WorkspaceModel *workspaces();
+
   // MAY BE NULL!
   template <typename T>
     requires std::is_base_of_v<IScreenData, T>
@@ -52,5 +60,7 @@ public:
 private:
   QScreen                 *m_screen;
   std::unique_ptr<QObject> m_data = nullptr;
+
+  WorkspaceModel m_workspaces;
 };
 } // namespace ns

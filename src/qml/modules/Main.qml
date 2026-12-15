@@ -39,7 +39,7 @@ ScreenObjectRepeater {
         x: barComponent.x
         y: barComponent.y
         width: barComponent.width
-        height: barComponent.height
+        height: barComponent.implicitHeight
 
         method: WindowMask.Not
       }

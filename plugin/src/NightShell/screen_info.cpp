@@ -33,4 +33,14 @@ void *ScreenInfo::handle() const {
   return wlDisp->output();
 }
 
+void ScreenInfo::attachWorkspace(WorkspaceInstance *workspace) {
+  m_workspaces.addWorkspace(workspace);
+}
+
+void ScreenInfo::detachWorkspace(WorkspaceInstance *workspace) {
+  m_workspaces.removeWorkspace(workspace);
+}
+
+WorkspaceModel *ScreenInfo::workspaces() { return &m_workspaces; }
+
 } // namespace ns

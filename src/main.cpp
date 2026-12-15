@@ -13,10 +13,12 @@
 #include <QtLogging>
 #include <unistd.h>
 
+#include "buildinfo.h"
 #include "compositor_support.h"
 #include "crash_handler.h"
 #include "gamemode.h"
 #include "hyprland.h"
+#include "icon_provider.h"
 #include "instance_info.h"
 #include "keyboard_layout_serializer.h"
 #include "shell_global.h"
@@ -86,6 +88,11 @@ int main(int argc, char *argv[]) {
       &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
       [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
 
+  const auto iconProviderPrefix = QStringLiteral("icons");
+  engine.addImageProvider(iconProviderPrefix,
+                          new ns::iconprovider::IconProvider(
+                              NS_DEFAULT_DATADIR, iconProviderPrefix));
+
   ns::wayland::CompositorData compositorData{
       ns::wayland::CompositorSupport::Hyprland};
 
@@ -101,8 +108,9 @@ int main(int argc, char *argv[]) {
       {.compositorData   = &compositorData,
        .workspaceManager = &workspaceManager,
        .toplevelManager  = &toplevelManager},
+      iconProviderPrefix,
       &app,
-      &app
+      nullptr
   };
 
   ns::utils::KeyboardLayoutXMLSerializer keyboardLayoutXMLSerializer{

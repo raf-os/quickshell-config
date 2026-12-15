@@ -2,11 +2,11 @@
 #include <memory>
 
 #include <QObject>
+#include <QPointer>
 #include <QProperty>
 #include <QtQmlIntegration>
 
 #include "iworkspace_data.h"
-#include "screen_info.h"
 #include "toplevel_model.h"
 
 namespace ns {
@@ -15,6 +15,7 @@ class WorkspaceHandle;
 }
 
 class ToplevelInstance;
+class ScreenInfo;
 
 class WorkspaceInstance : public QObject {
   Q_OBJECT
@@ -90,7 +91,7 @@ signals:
   void coordinatesChanged();
 
 private:
-  handle_t                       *m_handle    = nullptr;
+  QPointer<handle_t>              m_handle    = nullptr;
   std::unique_ptr<IWorkspaceData> m_interface = nullptr;
   QList<ScreenInfo *>             m_screens;
   AbstractToplevelModel           m_toplevels{true, this};

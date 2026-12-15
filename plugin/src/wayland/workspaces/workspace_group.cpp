@@ -1,7 +1,9 @@
 #include "workspace_group.h"
 
 #include <QMap>
-#include <ns_wayland_workspaces_debug.h>
+
+#include "ns_wayland_workspaces_debug.h"
+#include "workspace_handle.h"
 
 namespace ns::wayland::workspaces {
 WorkspaceGroup::WorkspaceGroup(CompositorData *compositorData)
@@ -16,6 +18,14 @@ WorkspaceGroup::~WorkspaceGroup() = default;
 QList<::ext_workspace_handle_v1 *> WorkspaceGroup::workspaces() const {
   return m_workspaces;
 }
+
+QList<WorkspaceHandle *> WorkspaceGroup::handles() const { return m_handles; }
+
+void WorkspaceGroup::setHandles(const QList<WorkspaceHandle *> &handles) {
+  m_handles = handles;
+}
+
+void WorkspaceGroup::clearHandles() { m_handles.clear(); }
 
 WorkspaceGroupCapabilities::Flags WorkspaceGroup::capabilities() const {
   return m_capabilities;

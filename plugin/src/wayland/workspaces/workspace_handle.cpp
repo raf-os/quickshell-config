@@ -80,12 +80,4 @@ ICompositorSpecs *WorkspaceHandle::compositorSpecs() const {
   return m_compositorData->specs();
 }
 
-QList<::wl_output *> WorkspaceHandle::outputs() const { return m_outputs; }
-
-void WorkspaceHandle::clearOutputs() { m_outputs.clear(); }
-
-void WorkspaceHandle::appendOutput(::wl_output *output) {
-  m_outputs.append(output);
-}
-
 } // namespace ns::wayland::workspaces

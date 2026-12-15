@@ -16,14 +16,26 @@ Item {
 
   WorkspaceModelProxy {
     id: wpModel
-    parentModel: ShellGlobal.workspaces
-    filterer: WorkspaceFilterScreen {
-      screen: root.context.screen
-    }
+    parentModel: root.context.screen.workspaces
   }
 
-  readonly property Workspace activeWorkspace: wpModel.values.find(workspace => workspace.isActive === true) ?? null
-  readonly property ToplevelInstance lastToplevel: activeWorkspace ? (activeWorkspace.toplevels.values[0] ?? null) : null
+  ActiveToplevelViewer {
+    shellGlobal: ShellGlobal
+    model: root.context.screen.workspaces
+  }
+
+  BarLeft {
+    id: barLeft
+
+    context: root.context
+
+    anchors {
+      top: parent.top
+      bottom: parent.bottom
+      left: parent.left
+      right: workspacesItem.left
+    }
+  }
 
   Workspaces {
     id: workspacesItem

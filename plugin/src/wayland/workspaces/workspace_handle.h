@@ -45,19 +45,12 @@ public:
 
   [[nodiscard]] ICompositorSpecs *compositorSpecs() const;
 
-  [[nodiscard]] QList<::wl_output *> outputs() const;
-  void                               clearOutputs();
-  void                               appendOutput(::wl_output *output);
-
 signals:
-  void outputsChanged(); // manually emitted
   void activateRequested();
   void destroying();
 
 private:
   CompositorData *m_compositorData;
-
-  QList<::wl_output *> m_outputs;
 
   QString                      m_id;
   QString                      m_name;

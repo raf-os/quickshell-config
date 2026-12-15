@@ -24,6 +24,10 @@ public:
   [[nodiscard]] QList<::wl_output *>               outputs() const;
   [[nodiscard]] QList<::ext_workspace_handle_v1 *> workspaces() const;
 
+  [[nodiscard]] QList<WorkspaceHandle *> handles() const;
+  void setHandles(const QList<WorkspaceHandle *> &handles);
+  void clearHandles();
+
   [[nodiscard]] WorkspaceGroupCapabilities::Flags capabilities() const;
   void                                            createWorkspace();
 
@@ -54,5 +58,7 @@ private:
 
   QList<::ext_workspace_handle_v1 *> m_workspaces;
   QList<::wl_output *>               m_outputs;
+
+  QList<WorkspaceHandle *> m_handles;
 };
 } // namespace ns::wayland::workspaces
