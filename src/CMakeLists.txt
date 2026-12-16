@@ -26,6 +26,7 @@ add_subdirectory(common)
 add_subdirectory(iconprovider)
 add_subdirectory(crash)
 add_subdirectory(services)
+add_subdirectory(utils)
 add_subdirectory(wayland)
 add_subdirectory(qml)
 add_subdirectory(crash-gui)
@@ -41,6 +42,9 @@ target_link_libraries(
     ns_crash
     ns_core
     ns_services
+    ns_servicesplugin
+    ns_utils
+    ns_utilsplugin
     nightshell_configs
     nightshell_components
     ns_shell_root

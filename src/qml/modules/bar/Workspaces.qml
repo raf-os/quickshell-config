@@ -21,14 +21,13 @@ Item {
     spacing: Styles.spacing_sm
 
     anchors {
-      top: parent.top
-      bottom: parent.bottom
-      horizontalCenter: parent.horizontalCenter
+      top: root.top
+      bottom: root.bottom
+      horizontalCenter: root.horizontalCenter
     }
 
-    implicitWidth: parent.implicitWidth
+    implicitWidth: root.implicitWidth
     acceptedButtons: Qt.NoButton
-    clip: true
 
     orientation: ListView.Horizontal
 

@@ -1,5 +1,7 @@
 #include "shell_global.h"
 
+#include <QUrlQuery>
+
 #include "toplevel_manager.h"
 #include "workspace_manager.h"
 
@@ -52,16 +54,27 @@ ShellGlobal::~ShellGlobal() { s_instance = nullptr; }
 ShellGlobal *ShellGlobal::instance() { return s_instance; }
 
 QString ShellGlobal::urlForSystemIcon(const QString &iconName,
+                                      const QString &fallback,
                                       const QString &iconPath) const {
-  QString url{m_iconProviderPrefix + "://" + iconName};
-  if (!iconPath.isEmpty()) {
-    url.append("?path=" + iconPath);
+  auto url =
+      QString("image://%1/qt/%2").arg(m_iconProviderPrefix).arg(iconName);
+  QUrlQuery query;
+  if (!fallback.isEmpty()) {
+    query.addQueryItem(QStringLiteral("fallback"), fallback);
   }
+  if (!iconPath.isEmpty()) {
+    query.addQueryItem(QStringLiteral("path"), iconPath);
+  }
+
+  if (!query.isEmpty()) {
+    url.append('?' + query.query());
+  }
+
   return url;
 }
 
 QString ShellGlobal::urlForShellIcon(const QString &iconName) const {
-  return QString("%1://%2").arg(m_iconProviderPrefix).arg(iconName);
+  return QString("image://%1/ns/%2").arg(m_iconProviderPrefix).arg(iconName);
 }
 
 QList<ScreenInfo *> ShellGlobal::screens() const {
@@ -81,6 +94,11 @@ GlobalToplevelModel *ShellGlobal::globalToplevels() { return m_toplevels; }
 bool ShellGlobal::canShowRecentToplevel() const {
   return m_compositor->hasSupportFor(
       wayland::CompositorFeatureSupport::ToplevelFocusNotify);
+}
+
+bool ShellGlobal::canMapToplevelToWorkspace() const {
+  return m_compositor->hasSupportFor(
+      wayland::CompositorFeatureSupport::MapToplevelToWorkspace);
 }
 
 ns::wayland::workspaces::WorkspaceManager *ShellGlobal::workspaceManager() {

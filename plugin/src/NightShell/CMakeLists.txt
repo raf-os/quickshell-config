@@ -59,9 +59,11 @@ target_link_libraries(
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
+    Qt6::Gui
     Qt6::WaylandClient
     Qt6::WaylandClientPrivate
     nightshell_wayland_workspaces
     nightshell_includes
+    ns_build_info
   PUBLIC ns_wayland_common ns_wl_toplevels
 )

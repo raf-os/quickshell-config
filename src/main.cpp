@@ -22,6 +22,7 @@
 #include "instance_info.h"
 #include "keyboard_layout_serializer.h"
 #include "shell_global.h"
+#include "systeminfo.h"
 #include "toplevel_manager.h"
 #include "workspace_manager.h"
 
@@ -91,10 +92,12 @@ int main(int argc, char *argv[]) {
   const auto iconProviderPrefix = QStringLiteral("icons");
   engine.addImageProvider(iconProviderPrefix,
                           new ns::iconprovider::IconProvider(
-                              NS_DEFAULT_DATADIR, iconProviderPrefix));
+                              NS_DEFAULT_DATADIR "/icons", iconProviderPrefix));
 
   ns::wayland::CompositorData compositorData{
       ns::wayland::CompositorSupport::Hyprland};
+
+  ns::utils::SystemInfo systemInfoSingleton{};
 
   ns::wayland::workspaces::WorkspaceManager workspaceManager{
       &compositorData, &app};
@@ -131,8 +134,11 @@ int main(int argc, char *argv[]) {
   engine.setExternalSingletonInstance("ns.plugins.Wayland.Hyprland", "Hyprland",
                                       &hyprland);
 
-  // engine.setExternalSingletonInstance("ns.plugins.Services", "Gamemode",
-  //                                     &gamemodeService);
+  engine.setExternalSingletonInstance("ns.plugins.Utils", "SystemInfo",
+                                      &systemInfoSingleton);
+
+  engine.setExternalSingletonInstance("ns.plugins.Services", "Gamemode",
+                                      &gamemodeService);
 
   engine.loadFromModule("ns", "Main");
 

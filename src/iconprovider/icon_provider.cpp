@@ -7,10 +7,14 @@
 #include <QPainter>
 #include <QSvgRenderer>
 
+#include "ns_iconprovider_debug.h"
+
 namespace ns::iconprovider {
 IconProvider::IconProvider(const QString &path, QString name)
     : QQuickImageProvider(QQuickImageProvider::Pixmap), m_path(path),
-      m_name(std::move(name)) {}
+      m_name(std::move(name)) {
+  QIcon::setThemeName("breeze-dark");
+}
 
 QPixmap IconProvider::requestPixmap(const QString &id, QSize *size,
                                     const QSize &requestedSize) {
@@ -53,6 +57,7 @@ QPixmap IconProvider::handleSystemIcon(const QString &name, QSize *size,
   auto    queryIdx = name.indexOf('?');
   QString iconName;
   QString path;
+  QString fallback;
 
   if (queryIdx != -1) {
     iconName        = name.sliced(0, queryIdx);
@@ -63,6 +68,8 @@ QPixmap IconProvider::handleSystemIcon(const QString &name, QSize *size,
       if (arg.startsWith("path=")) {
         QDir dir = arg.sliced(5);
         path     = dir.filePath(iconName.sliced(iconName.lastIndexOf('/') + 1));
+      } else if (arg.startsWith("fallback=")) {
+        fallback = arg.sliced(9);
       }
     }
   } else {
@@ -75,6 +82,10 @@ QPixmap IconProvider::handleSystemIcon(const QString &name, QSize *size,
     requestedIcon = QIcon::fromTheme(iconName);
   } else {
     requestedIcon = QPixmap(path);
+  }
+
+  if (requestedIcon.isNull()) {
+    requestedIcon = QIcon::fromTheme(fallback);
   }
 
   if (requestedIcon.isNull()) {
@@ -93,6 +104,8 @@ QPixmap IconProvider::handleShellIcon(const QString &name, QSize *size,
   QFile iconfile{m_path.filePath(name + ".svg")};
 
   if (!iconfile.exists()) {
+    qCWarning(NS_LOG_ICONPROVIDER)
+        << "Icon file" << iconfile.fileName() << "does not exist.";
     return missingPixmap(QSize(24, 24));
   }
 

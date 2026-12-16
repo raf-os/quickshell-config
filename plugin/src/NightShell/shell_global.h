@@ -8,7 +8,6 @@
 #include <QQmlEngine>
 #include <QScreen>
 #include <QStringView>
-#include <QUrl>
 #include <QtQmlIntegration>
 
 #include "compositor_support.h"
@@ -53,6 +52,8 @@ class ShellGlobal : public QObject {
   Q_PROPERTY(ns::GlobalToplevelModel *toplevels READ globalToplevels CONSTANT)
 
   Q_PROPERTY(bool canShowRecentToplevel READ canShowRecentToplevel CONSTANT)
+  Q_PROPERTY(
+      bool canMapToplevelToWorkspace READ canMapToplevelToWorkspace CONSTANT)
 
 public:
   explicit ShellGlobal(const ShellGlobalDependencies &dependencies,
@@ -64,7 +65,8 @@ public:
   static ShellGlobal *instance();
 
   [[nodiscard]] Q_INVOKABLE QString
-  urlForSystemIcon(const QString &iconName, const QString &iconPath = {}) const;
+  urlForSystemIcon(const QString &iconName, const QString &fallback = {},
+                   const QString &iconPath = {}) const;
   [[nodiscard]] Q_INVOKABLE QString
   urlForShellIcon(const QString &iconName) const;
 
@@ -76,6 +78,7 @@ public:
   GlobalToplevelModel  *globalToplevels();
 
   [[nodiscard]] bool canShowRecentToplevel() const;
+  [[nodiscard]] bool canMapToplevelToWorkspace() const;
 
   ns::wayland::workspaces::WorkspaceManager *workspaceManager();
   ns::wayland::toplevels::ToplevelManager   *toplevelManager();

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import ns.components
 
 import ns.plugins.Components
@@ -29,8 +31,20 @@ SMouseArea {
     root.modelData.activate();
   }
 
-  RectangularShadow {
+  SimpleGlowBg {
     id: bgGlow
+
+    anchors.fill: bgRect
+    color: root.isUrgent ? Colors.accent : Colors.secondary
+
+    opacity: (root.isActive || root.isUrgent) ? 1 : 0
+
+    Behavior on opacity {
+      PropertyAnimation {
+        duration: 250
+        easing.type: Easing.InQuad
+      }
+    }
   }
 
   ChamferRect {
@@ -38,7 +52,7 @@ SMouseArea {
 
     anchors.fill: parent
     color: Colors.primaryContent
-    bottomRightChamfer: 6
+    bottomRightChamfer: 4
 
     borderWidth: 1
     borderColor: Colors.primaryMuted
@@ -56,7 +70,7 @@ SMouseArea {
         name: "active"
         when: root.isActive
         PropertyChanges {
-          bgRect.color: Colors.secondary
+          bgRect.color: Colors.secondaryContent
           bgRect.borderColor: Colors.secondary
         }
       },
@@ -86,13 +100,13 @@ SMouseArea {
           ColorAnimation {
             from: Colors.accent
             to: Colors.accentContent
-            duration: 750
-            easing.type: Easing.InQuart
+            duration: 1250
+            easing.type: Easing.InQuad
           }
           ColorAnimation {
             from: Colors.accentContent
             to: Colors.accent
-            duration: 750
+            duration: 1250
             easing.type: Easing.OutQuart
           }
         }
@@ -106,8 +120,19 @@ SMouseArea {
     ]
   }
 
-  Text {
+  Loader {
     anchors.centerIn: parent
-    text: root.modelData.toplevels.size
+    active: ShellGlobal.canMapToplevelToWorkspace
+    sourceComponent: ShellIcon {
+      icon: (root.modelData.toplevels.size < 2) ? "window" : "window_multiple"
+      visible: root.modelData.toplevels.size > 0
+      size: 18
+
+      layer.enabled: true
+      layer.effect: MultiEffect {
+        colorization: 1
+        colorizationColor: root.isUrgent ? Colors.accentContent : root.isActive ? Colors.secondary : Colors.primary
+      }
+    }
   }
 }

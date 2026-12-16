@@ -19,21 +19,18 @@ Item {
     parentModel: root.context.screen.workspaces
   }
 
-  ActiveToplevelViewer {
-    shellGlobal: ShellGlobal
-    model: root.context.screen.workspaces
-  }
-
   BarLeft {
     id: barLeft
 
     context: root.context
 
     anchors {
-      top: parent.top
-      bottom: parent.bottom
-      left: parent.left
+      top: root.top
+      bottom: root.bottom
+      left: root.left
       right: workspacesItem.left
+      margins: root.padding
+      leftMargin: Styles.padding_lg
     }
   }
 
@@ -44,11 +41,11 @@ Item {
     workspaceModel: wpModel
 
     anchors {
-      top: parent.top
+      top: root.top
       topMargin: root.padding
-      bottom: parent.bottom
+      bottom: root.bottom
       bottomMargin: root.padding
-      horizontalCenter: parent.horizontalCenter
+      horizontalCenter: root.horizontalCenter
     }
   }
 }
