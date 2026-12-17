@@ -1,6 +1,6 @@
 pragma Singleton
 
-import org.nightshell.Configs
+import ns.plugins.Configs
 import QtQuick
 
 Item {

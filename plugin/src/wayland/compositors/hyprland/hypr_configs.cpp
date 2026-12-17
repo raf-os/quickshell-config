@@ -73,26 +73,26 @@ void HyprConfigs::setActiveLayoutIndex(qint64 index) {
   emit activeKeyboardLayoutChanged();
 }
 
-void HyprConfigs::queryConfigs() {
-  if (!m_hyprctl) return;
-
-  if (m_descriptionsPending) {
-    m_descriptionsQueued = true;
-    return;
-  }
-
-  m_descriptionsPending = true;
-  m_hyprctl->call(this, "j/descriptions",
-                  [this](auto success, const QByteArray &result) {
-                    m_descriptionsPending = false;
-
-                    if (!success) {
-                      return;
-                    }
-
-                    this->processConfigData(result);
-                  });
-}
+// void HyprConfigs::queryConfigs() {
+//   if (!m_hyprctl) return;
+//
+//   if (m_descriptionsPending) {
+//     m_descriptionsQueued = true;
+//     return;
+//   }
+//
+//   m_descriptionsPending = true;
+//   m_hyprctl->call(this, "j/descriptions",
+//                   [this](auto success, const QByteArray &result) {
+//                     m_descriptionsPending = false;
+//
+//                     if (!success) {
+//                       return;
+//                     }
+//
+//                     this->processConfigData(result);
+//                   });
+// }
 
 void HyprConfigs::queryDevices() {
   if (!m_hyprctl || m_devicesPending) return;
@@ -233,7 +233,39 @@ void HyprConfigs::processDeviceData(const QByteArray &data) {
 
     const auto layoutIndex = keyboard.value("active_layout_index").toInteger(0);
 
+    auto layouts  = keyboard.value("layout").toString().split(',');
+    auto variants = keyboard.value("variant").toString().split(',');
+
     setActiveLayoutIndex(layoutIndex);
+
+    if (m_keyboardXmlSerializer && m_keyboardXmlSerializer->isReady()) {
+      QList<HyprKeyboardLayout> tempLayouts;
+
+      for (auto &layout : layouts) {
+        HyprKeyboardLayout data;
+        data.layout.swap(layout);
+
+        if (!variants.isEmpty()) {
+          data.variant = variants.takeFirst();
+        }
+
+        auto opt =
+            m_keyboardXmlSerializer->getConfigItem(data.layout, data.variant);
+        if (opt.has_value()) {
+          const auto &cItem = opt.value();
+          data.description  = cItem.description.isEmpty()
+                                ? cItem.shortDescription
+                                : cItem.description;
+          tempLayouts.append(std::move(data));
+        }
+      }
+
+      if (m_keyboardLayouts != tempLayouts) {
+        m_keyboardLayouts = std::move(tempLayouts);
+        emit keyboardLayoutsChanged();
+      }
+    }
+
     break;
   }
 }

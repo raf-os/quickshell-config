@@ -16,13 +16,17 @@
 #include "buildinfo.h"
 #include "compositor_support.h"
 #include "crash_handler.h"
+#include "dbusimage.h"
 #include "gamemode.h"
 #include "hyprland.h"
 #include "icon_provider.h"
 #include "instance_info.h"
 #include "keyboard_layout_serializer.h"
 #include "shell_global.h"
+#include "statusnotifierhost.h"
+#include "statusnotifierwatcher.h"
 #include "systeminfo.h"
+#include "systemtime.h"
 #include "toplevel_manager.h"
 #include "workspace_manager.h"
 
@@ -89,10 +93,12 @@ int main(int argc, char *argv[]) {
       &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
       [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
 
-  const auto iconProviderPrefix = QStringLiteral("icons");
-  engine.addImageProvider(iconProviderPrefix,
-                          new ns::iconprovider::IconProvider(
-                              NS_DEFAULT_DATADIR "/icons", iconProviderPrefix));
+  engine.addImageProvider(
+      QString(ns::iconprovider::PROVIDER_PREFIX_STR),
+      new ns::iconprovider::IconProvider(NS_DEFAULT_DATADIR "/icons"));
+
+  engine.addImageProvider(QString(ns::dbusprovider::PROVIDER_PREFIX_STR),
+                          new ns::dbusprovider::DBusPixmapProvider());
 
   ns::wayland::CompositorData compositorData{
       ns::wayland::CompositorSupport::Hyprland};
@@ -111,7 +117,7 @@ int main(int argc, char *argv[]) {
       {.compositorData   = &compositorData,
        .workspaceManager = &workspaceManager,
        .toplevelManager  = &toplevelManager},
-      iconProviderPrefix,
+      QString(ns::iconprovider::PROVIDER_PREFIX_STR),
       &app,
       nullptr
   };
@@ -121,12 +127,18 @@ int main(int argc, char *argv[]) {
 
   ns::services::Gamemode gamemodeService{&app};
 
+  ns::utils::SystemTime systemTimeService{&app};
+
   ns::wayland::hyprland::Hyprland hyprland{
       {.shellGlobal                 = &shellGlobalSingleton,
        .keyboardLayoutXMLSerializer = &keyboardLayoutXMLSerializer,
        .gamemodeService             = &gamemodeService},
       &app
   };
+
+  auto statusWatcher = new ns::systemtray::StatusNotifierWatcher();
+  auto statusHost    = new ns::systemtray::StatusNotifierHost();
+  statusWatcher->setStatusNotifierHost(statusHost);
 
   engine.setExternalSingletonInstance("ns.plugins.Core", "ShellGlobal",
                                       &shellGlobalSingleton);
@@ -139,6 +151,9 @@ int main(int argc, char *argv[]) {
 
   engine.setExternalSingletonInstance("ns.plugins.Services", "Gamemode",
                                       &gamemodeService);
+
+  engine.setExternalSingletonInstance("ns.plugins.Services", "SystemTime",
+                                      &systemTimeService);
 
   engine.loadFromModule("ns", "Main");
 

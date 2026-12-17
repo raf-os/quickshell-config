@@ -1,4 +1,4 @@
-import org.nightshell.Configs
+import ns.plugins.Configs
 import ns.plugins.Core
 import ns.plugins.Components
 import ns.components as COMPONENTS

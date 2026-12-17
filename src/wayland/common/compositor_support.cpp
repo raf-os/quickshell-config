@@ -24,6 +24,7 @@ CompositorData::supportFor(CompositorFeatureSupport feature) const {
   case ToplevelActivation:     return Compositor::Hyprland;
   case ToplevelFocusNotify:    return Compositor::Hyprland;
   case MapToplevelToWorkspace: return Compositor::Hyprland;
+  case KeyboardLayoutSupport:  return Compositor::Hyprland;
   }
   // NOLINTEND (bugprone-branch-clone)
 

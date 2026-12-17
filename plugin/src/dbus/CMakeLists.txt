@@ -44,4 +44,4 @@ target_link_libraries(
   PRIVATE Qt6::Core Qt6::DBus nightshell_includes
 )
 
-add_subdirectory(dbusmenu)
+# add_subdirectory(dbusmenu)

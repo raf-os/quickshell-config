@@ -24,6 +24,8 @@ qt6_add_executable(nightshell main.cpp)
 add_subdirectory(build-info)
 add_subdirectory(common)
 add_subdirectory(iconprovider)
+add_subdirectory(dbusimageprovider)
+add_subdirectory(dbus)
 add_subdirectory(crash)
 add_subdirectory(services)
 add_subdirectory(utils)
@@ -58,6 +60,9 @@ target_link_libraries(
     ns_wl_hyprlandplugin
     ns_build_info
     ns_icon_provider
+    ns_dbus_imageprovider
+    ns_systemtray
+    ns_systemtrayplugin
 )
 
 if(DEVMODE)

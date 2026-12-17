@@ -1,4 +1,4 @@
-import org.nightshell.Configs
+import ns.plugins.Configs
 import ns.plugins.Core
 
 import ns.utils as UTILS
@@ -46,6 +46,21 @@ Item {
       bottom: root.bottom
       bottomMargin: root.padding
       horizontalCenter: root.horizontalCenter
+    }
+  }
+
+  BarRight {
+    id: barRight
+
+    context: root.context
+
+    anchors {
+      top: parent.top
+      bottom: parent.bottom
+      left: workspacesItem.right
+      right: root.right
+      margins: root.padding
+      rightMargin: Styles.padding_lg
     }
   }
 }

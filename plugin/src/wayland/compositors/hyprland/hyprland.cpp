@@ -71,12 +71,12 @@ Hyprland::Hyprland(const HyprlandDependencies &dependencies, QObject *parent)
 
   m_hyprConfigs = new HyprConfigs(
       m_hyprctl, dependencies.keyboardLayoutXMLSerializer, this);
-  m_hyprConfigs->queryConfigs();
+  m_hyprConfigs->queryDevices();
 
   queryMonitors();
 
   QObject::connect(m_events, &HyprEvents::configReloaded, m_hyprConfigs,
-                   &HyprConfigs::queryConfigs);
+                   &HyprConfigs::queryDevices);
   QObject::connect(m_events, &HyprEvents::keyboardLayoutChanged, m_hyprConfigs,
                    &HyprConfigs::onActiveLayoutChanged);
   QObject::connect(m_events, &HyprEvents::activeWindowChanged, this,

@@ -6,13 +6,13 @@
 #include <QIcon>
 #include <QPainter>
 #include <QSvgRenderer>
+#include <QUrlQuery>
 
 #include "ns_iconprovider_debug.h"
 
 namespace ns::iconprovider {
-IconProvider::IconProvider(const QString &path, QString name)
-    : QQuickImageProvider(QQuickImageProvider::Pixmap), m_path(path),
-      m_name(std::move(name)) {
+IconProvider::IconProvider(const QString &path)
+    : QQuickImageProvider(QQuickImageProvider::Pixmap), m_path(path) {
   QIcon::setThemeName("breeze-dark");
 }
 
@@ -50,6 +50,25 @@ QPixmap IconProvider::missingPixmap(const QSize &size) {
                    QColorConstants::Magenta);
 
   return pmap;
+}
+
+QString IconProvider::urlForSystemIcon(const QString &iconName,
+                                       const QString &fallback,
+                                       const QString &iconPath) {
+  auto url = QString("image://%1/qt/%2").arg(PROVIDER_PREFIX_STR).arg(iconName);
+  QUrlQuery query;
+  if (!fallback.isEmpty()) {
+    query.addQueryItem(QStringLiteral("fallback"), fallback);
+  }
+  if (!iconPath.isEmpty()) {
+    query.addQueryItem(QStringLiteral("path"), iconPath);
+  }
+
+  if (!query.isEmpty()) {
+    url.append('?' + query.query());
+  }
+
+  return url;
 }
 
 QPixmap IconProvider::handleSystemIcon(const QString &name, QSize *size,

@@ -17,13 +17,23 @@ target_include_directories(
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-set_source_files_properties(Styles.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(
+  Styles.qml
+  Fonts.qml
+  PROPERTIES QT_QML_SINGLETON_TYPE TRUE
+)
+
+set_source_files_properties(
+  "${CMAKE_SOURCE_DIR}/assets/fonts/Oxanium.ttf"
+  PROPERTIES QT_RESOURCE_ALIAS fonts/Oxanium.ttf
+)
 
 qt6_add_qml_module(
   nightshell_configs
-  URI "${ORG_URI_PREFIX}.Configs"
+  URI "ns.plugins.Configs"
   VERSION 0.1
-  QML_FILES Styles.qml
+  QML_FILES Styles.qml Fonts.qml
+  RESOURCES "${CMAKE_SOURCE_DIR}/assets/fonts/Oxanium.ttf"
   DEPENDENCIES TARGET nightshell_configs_generated
   IMPORTS TARGET nightshell_configs_generated
 )
@@ -45,7 +55,7 @@ target_link_libraries(
   PUBLIC nightshell_configs_generated nightshell_utils
 )
 
-install_qml_module(nightshell_configs)
+# install_qml_module(nightshell_configs)
 
 install(
   FILES generated/config.json

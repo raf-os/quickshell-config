@@ -58,7 +58,7 @@ public:
   void setActiveLayoutIndex(qint64 index);
 
 public slots:
-  void queryConfigs();
+  // void queryConfigs();
   void queryDevices();
   void onActiveLayoutChanged(const QString &keyboardName,
                              const QString &layoutName);
@@ -73,8 +73,8 @@ private:
 
   qint64 m_kbdIdx = 0;
 
-  bool m_descriptionsPending = false;
-  bool m_descriptionsQueued  = false;
+  // bool m_descriptionsPending = false;
+  // bool m_descriptionsQueued  = false;
 
   bool m_devicesPending = false;
 

@@ -1,10 +1,10 @@
-import org.nightshell.Configs
+import ns.plugins.Configs
 import QtQuick
 
 Text {
   id: root
 
-  font.family: Config.appearance.fontFamily.sans
+  font.family: Fonts.sans
   // font.pointSize: Styles.text_sm
   color: Colors.neutralContent
 }

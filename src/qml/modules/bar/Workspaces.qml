@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import ns.utils
 
 import ns.plugins.Core
-import org.nightshell.Configs
+import ns.plugins.Configs
 
 import QtQuick
 

@@ -9,7 +9,7 @@ set_source_files_properties(
 
 qt6_add_dbus_interface(DBUS_INTERFACES com.canonical.dbusmenu.xml dbus_menu)
 
-qt6_add_library(nightshell_dbusmenu SHARED)
+qt6_add_library(nightshell_dbusmenu STATIC)
 
 target_sources(
   nightshell_dbusmenu
@@ -37,7 +37,7 @@ qt6_add_qml_module(
   nightshell_dbusmenu
   URI "${ORG_URI_PREFIX}.DBusMenu"
   VERSION 0.1
-  DEPENDENCIES "${ORG_URI_PREFIX}.DBusImageProvider" "MyShellPlugin.Utils"
+  DEPENDENCIES "${ORG_URI_PREFIX}.DBusImageProvider"
 )
 
 target_link_libraries(

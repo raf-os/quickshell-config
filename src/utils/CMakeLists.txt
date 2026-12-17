@@ -1,6 +1,6 @@
 qt6_add_library(ns_utils STATIC)
 
-target_sources(ns_utils PRIVATE systeminfo.cpp)
+target_sources(ns_utils PRIVATE systeminfo.cpp objectmodel.cpp)
 
 target_include_directories(
   ns_utils

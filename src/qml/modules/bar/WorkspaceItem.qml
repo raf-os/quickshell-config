@@ -4,7 +4,7 @@ import ns.components
 
 import ns.plugins.Components
 import ns.plugins.Core
-import org.nightshell.Configs
+import ns.plugins.Configs
 
 import QtQuick
 import QtQuick.Effects
